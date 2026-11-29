@@ -26,7 +26,7 @@
    order is load-bearing.
    ============================================================ */
 /* ===== 1. Base ===== */
-:root{--bg:#eee7d9;--paper:#fffaf0;--ink:#30291f;--muted:#827766;--green:#294b3b;--green2:#e6ece5;--line:#e3d7c4;--gold:#b18a4e;--burgundy:#7b3f45;--shadow:0 12px 30px rgba(65,48,29,.13),0 2px 7px rgba(65,48,29,.07);--shadow-soft:0 6px 20px rgba(65,48,29,.10);--radius:8px;--pad:18px;--pad-compact:16px;--tile:#f3ecdf;--track:#e9e1d3;--sage:#8a9b70;--cream:#fbf6eb;--lvl1:#edf1e8;--lvl2:#dce7d8;--lvl3:#b9cdb5}
+:root{--bg:#eee7d9;--paper:#fffaf0;--ink:#30291f;--muted:#6f6353;--green:#294b3b;--green2:#e6ece5;--line:#e3d7c4;--gold:#b18a4e;--burgundy:#7b3f45;--shadow:0 12px 30px rgba(65,48,29,.13),0 2px 7px rgba(65,48,29,.07);--shadow-soft:0 6px 20px rgba(65,48,29,.10);--radius:8px;--pad:18px;--pad-compact:16px;--tile:#f3ecdf;--track:#e9e1d3;--sage:#8a9b70;--cream:#fbf6eb;--lvl1:#edf1e8;--lvl2:#dce7d8;--lvl3:#b9cdb5}
 /* Group 6 visual system: cards use var(--radius) + var(--pad) (compact cards var(--pad-compact), inner tiles 12px); display type Georgia, UI text Arial 12-13px, small labels 12px. */
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:#e9e1d1;color:var(--ink);font-family:Georgia,'Times New Roman',serif}
@@ -1108,6 +1108,24 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 #books>.empty,#categoryOverview>.empty{justify-self:start}
 .analytics-section>.section-head{flex-wrap:wrap}
 .footer{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
+
+/* ===== 8. Accessibility (Phase 6 Group 3) ===== */
+/* One visible focus ring for every control that does not already
+   carry a stronger component-specific one (those win on
+   specificity). Gold measures 3.05:1 on the cream paper and 3.06:1
+   on the green nav and buttons, so the ring stays visible on every
+   background it can land on. */
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+/* Headings that receive focus only because a dialog opened or a
+   view switch landed there are not keyboard stops, so they wear no
+   ring (the treatment the book-details title already had). */
+#confirmTitle:focus,.app-view .section-head>h3:focus{outline:none}
+/* Visually hidden, available to screen readers. The plan-book row
+   template has used this class since Phase 3; it has a rule now. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (prefers-reduced-motion: reduce){
+ *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
 </style>
 </head>
 <body>
@@ -1148,6 +1166,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   <button class="nav-item" type="button" data-view="plans" onclick="setView('plans',this)" aria-label="Reading Plans"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg> <span>Reading Plans</span></button>
   <button class="nav-item" type="button" data-view="settings" onclick="setView('settings',this)" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg> <span>Settings</span></button>
 </nav>
+<main>
 <section id="homeView" class="app-view">
 <div class="section-head" style="margin-top:0"><h3>Pick up where you left off</h3><span id="focusHint">Your current focus</span></div>
 <section class="currently"><div class="reading-card" id="currentCard"><div class="empty">No book selected yet. Add a book and choose “Start reading” to set your focus.</div></div>
@@ -1307,9 +1326,10 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   <div class="settings-card"><div class="goal"><h4>Daily page goal</h4><p>Set a realistic target. Your weekly target is seven times this number.</p><label for="settingsGoalInput">Pages per day</label><br><input id="settingsGoalInput" type="number" min="1" max="200" value="5"> <button class="mini" type="button" onclick="saveGoalFromSettings()">Save goal</button> <span style="font:11px Arial;color:var(--muted)"> pages</span></div></div>
   <section class="notes"><div class="section-head"><h3>What I'm learning</h3><span>Keep the insight, not just the page count</span></div><textarea id="generalNotes" placeholder="A thought, lesson, or action to remember..."></textarea></section>
 </section>
-<div class="footer" id="syncFooter">Sign in to sync across devices. Otherwise, data stays in this browser.</div>
+</main>
+<footer class="footer" id="syncFooter">Sign in to sync across devices. Otherwise, data stays in this browser.</footer>
 </div>
-<div class="modal" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle"><div class="dialog"><h3 id="confirmTitle">Are you sure?</h3><p id="confirmMessage" style="font:14px/1.5 Arial;color:var(--muted);margin:0 0 6px"></p><div id="confirmChoices" class="confirm-choices" hidden></div><input id="confirmInput" class="confirm-input" type="text" hidden><div id="confirmFields" class="confirm-fields" hidden></div><div class="dialog-actions"><button type="button" class="secondary" id="confirmCancel">Cancel</button><button type="button" class="primary" id="confirmOk">Confirm</button></div></div></div>
+<div class="modal" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle"><div class="dialog"><h3 id="confirmTitle" tabindex="-1">Are you sure?</h3><p id="confirmMessage" style="font:14px/1.5 Arial;color:var(--muted);margin:0 0 6px"></p><div id="confirmChoices" class="confirm-choices" hidden></div><input id="confirmInput" class="confirm-input" type="text" hidden><div id="confirmFields" class="confirm-fields" hidden></div><div class="dialog-actions"><button type="button" class="secondary" id="confirmCancel">Cancel</button><button type="button" class="primary" id="confirmOk">Confirm</button></div></div></div>
 <div class="undo-toast" id="undoToast" hidden><span id="undoToastText"></span><button type="button" onclick="undoRemoveBook()">Undo</button></div>
 <div class="modal" id="modal"><div class="dialog"><button class="close" onclick="closeModal()">×</button><h3 id="modalTitle">Add a book</h3><form id="bookForm" onsubmit="saveBook(event)"><input type="hidden" id="bookId"><label class="field"><span>BOOK TITLE</span><input id="title" required placeholder="e.g. The Culture Map"></label><label class="field"><span>AUTHOR</span><input id="author" placeholder="Author's name"></label><div class="field"><span>BOOK COVER</span><div class="cover-tools"><button type="button" class="secondary" onclick="lookupBookCovers()">Find cover automatically</button><span id="coverLookupStatus" class="cover-status">Search by title and author, then choose the matching edition.</span></div><div id="coverResults" class="cover-results"></div><label class="field"><span>OR PASTE A COVER IMAGE URL</span><input id="coverUrl" type="url" placeholder="https://..."><div id="coverPreview" class="cover-preview"></div></label></div><div class="field"><span>CATEGORIES (SELECT ALL THAT APPLY)</span><div class="category-options" id="categoryOptions"></div></div><label class="field"><span>TOTAL PAGES (optional)</span><input id="totalPages" type="number" min="1" placeholder="e.g. 280"></label><label class="field"><span>STATUS</span><select id="status"><option value="want">Want to read</option><option value="reading">Currently reading</option><option value="completed">Completed</option></select></label><label class="field"><span>YOUR RATING</span><select id="rating"><option value="">Not rated</option><option value="1">★☆☆☆☆ — 1 star</option><option value="2">★★☆☆☆ — 2 stars</option><option value="3">★★★☆☆ — 3 stars</option><option value="4">★★★★☆ — 4 stars</option><option value="5">★★★★★ — 5 stars</option></select></label><label class="field"><span>CURRENT PAGE</span><input id="currentPage" type="number" min="0" value="0"></label><label class="field"><span>STARTED (optional)</span><input id="startedAt" type="date"></label><label class="field"><span>FINISHED (optional)</span><input id="finishedAt" type="date"></label><div class="field" id="focusRow" hidden><span>CURRENT FOCUS</span><p class="focus-note" id="focusStateText"></p><button type="button" class="secondary" id="focusToggleButton" onclick="toggleFocusFromForm()">Set as focus</button></div><div class="dialog-actions"><button type="button" class="remove-book" id="removeBookButton" onclick="removeBookFromForm()" hidden>Remove book</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button><button class="primary" id="saveBookButton" type="submit">Save book</button></div></form></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1509,18 +1529,62 @@ $('generalNotes').value=localStorage.getItem('readingShelfNotes')||'';
 // --- Auth: status line, account header, sign-in panel ---
 function message(t,isError=false){$('authMessage').textContent=t;$('authMessage').style.color=isError?'#9a3d37':'var(--green)'}
 function handleHeaderAccountAction(){if(currentUser){signOut()}else{openAuthModal()}}
-function setAuthUI(user){currentUser=user;const addBookWarning=$('addBookLoginWarning');if(addBookWarning&&user)addBookWarning.hidden=true;$('syncFooter').style.display=user?'none':'';$('authSignedOut').hidden=!!user;$('authSignedIn').hidden=!user;$('authPanel').hidden=true;const accountButton=$('headerAccountButton');if(accountButton)accountButton.classList.remove('is-modal-open');const headerEmail=$('headerAccountEmail');const headerStatus=$('headerAccountStatus');if(headerStatus){const label=headerStatus.querySelector('span');if(label)label.textContent=user?'Signed in':'Signed out';else headerStatus.textContent=user?'Signed in':'Signed out';headerStatus.classList.toggle('is-signed-in',!!user)}if(headerEmail){headerEmail.textContent=user?(user.email||'your account'):'';headerEmail.hidden=!user;headerEmail.title=user?(user.email||'your account'):''}const mobileLine=$('mobileAccountLine');if(mobileLine){mobileLine.innerHTML=user?'<span class="mobile-account-check" aria-hidden="true">✓</span> Signed in · '+(user.email||'your account'):'Signed out';mobileLine.classList.toggle('is-signed-in',!!user)}if(accountButton){const signedIn=!!user;accountButton.title=signedIn?'Sign out':'Sign in';accountButton.setAttribute('aria-label',signedIn?'Sign out':'Sign in');accountButton.classList.toggle('is-signed-in',signedIn);accountButton.innerHTML=signedIn?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M4 12h12M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" /></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" /></svg>'}const saveBookButton=$('saveBookButton');if(saveBookButton)saveBookButton.textContent=user?'Save book':'Log in first';if(user){$('signedInEmail').textContent=user.email||'your account';message('Your reading shelf is connected to the cloud.')}else{message('Not signed in. Sign in to sync your books.')}}
+function setAuthUI(user){currentUser=user;const addBookWarning=$('addBookLoginWarning');if(addBookWarning&&user)addBookWarning.hidden=true;$('syncFooter').style.display=user?'none':'';$('authSignedOut').hidden=!!user;$('authSignedIn').hidden=!user;$('authPanel').hidden=true;if(authDialogTrap){releaseDialogFocus(authDialogTrap);authDialogTrap=null;}const accountButton=$('headerAccountButton');if(accountButton)accountButton.classList.remove('is-modal-open');const headerEmail=$('headerAccountEmail');const headerStatus=$('headerAccountStatus');if(headerStatus){const label=headerStatus.querySelector('span');if(label)label.textContent=user?'Signed in':'Signed out';else headerStatus.textContent=user?'Signed in':'Signed out';headerStatus.classList.toggle('is-signed-in',!!user)}if(headerEmail){headerEmail.textContent=user?(user.email||'your account'):'';headerEmail.hidden=!user;headerEmail.title=user?(user.email||'your account'):''}const mobileLine=$('mobileAccountLine');if(mobileLine){mobileLine.innerHTML=user?'<span class="mobile-account-check" aria-hidden="true">✓</span> Signed in · '+(user.email||'your account'):'Signed out';mobileLine.classList.toggle('is-signed-in',!!user)}if(accountButton){const signedIn=!!user;accountButton.title=signedIn?'Sign out':'Sign in';accountButton.setAttribute('aria-label',signedIn?'Sign out':'Sign in');accountButton.classList.toggle('is-signed-in',signedIn);accountButton.innerHTML=signedIn?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M4 12h12M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" /></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" /></svg>'}const saveBookButton=$('saveBookButton');if(saveBookButton)saveBookButton.textContent=user?'Save book':'Log in first';if(user){$('signedInEmail').textContent=user.email||'your account';message('Your reading shelf is connected to the cloud.')}else{message('Not signed in. Sign in to sync your books.')}}
 // The sign-in lives in a modal overlay, so it takes no space on the page and
 // the shelf is on the first screen. Sign in opens it; Close, tapping the dim
 // area outside the card, or Escape closes it.
-function openAuthModal(){$('authPanel').hidden=false;$('headerAccountButton').classList.add('is-modal-open');}
-function closeAuthModal(){$('authPanel').hidden=true;$('headerAccountButton').classList.remove('is-modal-open');}
+function openAuthModal(){$('authPanel').hidden=false;$('headerAccountButton').classList.add('is-modal-open');if(authDialogTrap)releaseDialogFocus(authDialogTrap);authDialogTrap=trapDialogFocus($('authPanel'),()=>!$('authPanel').hidden,()=>closeAuthModal());const first=$('authSignedOut').hidden?$('signOutButton'):$('authEmail');if(first)setTimeout(()=>first.focus(),0);}
+function closeAuthModal(){$('authPanel').hidden=true;$('headerAccountButton').classList.remove('is-modal-open');if(authDialogTrap){releaseDialogFocus(authDialogTrap);authDialogTrap=null;}}
 $('authPanel').addEventListener('click',e=>{if(e.target===$('authPanel'))closeAuthModal();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('authPanel').hidden)closeAuthModal();});
 async function signOut(){const {error}=await db.auth.signOut();if(error){message(error.message,true);return}setAuthUI(null);}
 $('authForm').addEventListener('submit',async e=>{e.preventDefault();if(!db){message('Sign-in service could not load. Check your connection and reload the page.',true);return;}const email=$('authEmail').value.trim(),password=$('authPassword').value;$('signInButton').disabled=true;$('signUpButton').disabled=true;try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;setAuthUI(data.user);await loadCloudData()}catch(err){message(err.message||'Could not sign in.',true)}finally{$('signInButton').disabled=false;$('signUpButton').disabled=false}});
 $('signUpButton').addEventListener('click',async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||password.length<6){message('Enter an email and a password with at least 6 characters.',true);return}$('signInButton').disabled=true;$('signUpButton').disabled=true;try{const {data,error}=await db.auth.signUp({email,password});if(error)throw error;if(data.session){setAuthUI(data.user);await loadCloudData()}else{message('Account created. Check your email for the confirmation link, then return here and sign in.')}}catch(err){message(err.message||'Could not create account.',true)}finally{$('signInButton').disabled=false;$('signUpButton').disabled=false}});
 $('signOutButton').addEventListener('click',signOut);
+// --- Accessibility helpers (Phase 6 Group 3): one focus routine for
+// every dialog, so a keyboard or screen-reader user is met where the
+// dialog opens. On open, focus moves inside the dialog; Tab and
+// Shift+Tab cycle within it; Escape takes the dialog's own cancel
+// path; on close, focus returns to the control that opened it.
+// Dialogs nest at most one deep in this app (a notice over the
+// sign-in panel), so the traps form a stack and only the top one
+// answers the keyboard. ---
+const dialogFocusStack=[];
+let authDialogTrap=null,bookDialogTrap=null;
+function dialogFocusableItems(container){
+ return [...container.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')].filter(el=>!el.disabled&&el.type!=='hidden'&&el.tabIndex>=0&&el.getClientRects().length>0);
+}
+function trapDialogFocus(container,isOpen,onEscape){
+ const entry={container,returnTo:document.activeElement||null,handler:null};
+ entry.handler=e=>{
+  if(dialogFocusStack[dialogFocusStack.length-1]!==entry)return;
+  if(!isOpen()){releaseDialogFocus(entry);return;}
+  if(e.key==='Escape'){e.preventDefault();onEscape();return;}
+  if(e.key!=='Tab')return;
+  const items=dialogFocusableItems(container);
+  if(!items.length)return;
+  const first=items[0],last=items[items.length-1],active=document.activeElement;
+  if(!container.contains(active)){e.preventDefault();first.focus();}
+  else if(e.shiftKey&&(active===first||!items.includes(active))){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&active===last){e.preventDefault();first.focus();}
+ };
+ document.addEventListener('keydown',entry.handler,true);
+ dialogFocusStack.push(entry);
+ return entry;
+}
+function releaseDialogFocus(entry){
+ const i=dialogFocusStack.indexOf(entry);
+ if(i<0)return;
+ dialogFocusStack.splice(i,1);
+ document.removeEventListener('keydown',entry.handler,true);
+ const r=entry.returnTo,active=document.activeElement;
+ if(r&&document.contains(r)&&r.getClientRects().length>0&&(entry.container.contains(active)||active===document.body))r.focus({preventScroll:true});
+}
+function startBookDialogTrap(){
+ if(bookDialogTrap)releaseDialogFocus(bookDialogTrap);
+ bookDialogTrap=trapDialogFocus($('modal'),()=>$('modal').classList.contains('show'),()=>closeModal());
+ setTimeout(()=>$('title').focus(),0);
+}
+function scrollBehavior(){return window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';}
 // --- In-app dialogs (replaces native confirm()/prompt()/alert(), which some
 // browsers auto-dismiss, silently aborting the action) ---
 let librarySearch='';
@@ -1577,13 +1641,16 @@ function showConfirmDialog(opts){
    getValue=()=>{const out={};Object.keys(fieldInputs).forEach(k=>{out[k]=fieldInputs[k].value;});return out;};
   }
   $('confirmOk').textContent=opts.confirmLabel||'Confirm';
-  const done=value=>{modal.classList.remove('show');$('confirmOk').onclick=null;$('confirmCancel').onclick=null;modal.onclick=null;resolve(value);};
+  let trap=null;
+  const cancelValue=()=>(opts.input||opts.fields)?null:(opts.choices?null:false);
+  const done=value=>{if(trap){releaseDialogFocus(trap);trap=null;}modal.classList.remove('show');$('confirmOk').onclick=null;$('confirmCancel').onclick=null;modal.onclick=null;resolve(value);};
   $('confirmOk').onclick=()=>done(getValue());
-  $('confirmCancel').onclick=()=>done((opts.input||opts.fields)?null:(opts.choices?null:false));
-  modal.onclick=e=>{if(e.target===modal)done((opts.input||opts.fields)?null:(opts.choices?null:false));};
+  $('confirmCancel').onclick=()=>done(cancelValue());
+  modal.onclick=e=>{if(e.target===modal)done(cancelValue());};
   modal.classList.add('show');
-  if(opts.input)setTimeout(()=>inputEl.focus(),0);
-  else if(opts.fields)setTimeout(()=>{const first=fieldsEl.querySelector('textarea,input');if(first)first.focus();},0);
+  trap=trapDialogFocus(modal,()=>modal.classList.contains('show'),()=>done(cancelValue()));
+  const firstTarget=opts.input?inputEl:opts.fields?fieldsEl.querySelector('textarea,input'):opts.choices?choicesEl.querySelector('input'):$('confirmTitle');
+  if(firstTarget)setTimeout(()=>firstTarget.focus(),0);
  });
 }
 function askConfirm(title,messageText,confirmLabel){
@@ -1778,7 +1845,7 @@ async function saveGoal(){
 }
 async function saveGoalFromSettings(){ $('goalInput').value=$('settingsGoalInput').value; await saveGoal(); }
 // --- Views and Insights: view switching, calendar, streaks, analytics ---
-function setView(view,button){activeView=view;document.querySelectorAll('.app-view').forEach(el=>el.hidden=true);const target=$(view+'View');if(target)target.hidden=false;document.querySelectorAll('.nav-item').forEach(el=>{const isActive=el.dataset.view===view;el.classList.toggle('active',isActive);if(isActive)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});if(view==='home'){render();renderReadingPlans()}else if(view==='library')render();else if(view==='insights')renderInsights();else if(view==='knowledge'){renderKnowledge();renderKnowledgeSearch()}else if(view==='plans')renderReadingPlans();window.scrollTo({top:0,behavior:'smooth'});}
+function setView(view,button){activeView=view;document.querySelectorAll('.app-view').forEach(el=>el.hidden=true);const target=$(view+'View');if(target)target.hidden=false;document.querySelectorAll('.nav-item').forEach(el=>{const isActive=el.dataset.view===view;el.classList.toggle('active',isActive);if(isActive)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});if(view==='home'){render();renderReadingPlans()}else if(view==='library')render();else if(view==='insights')renderInsights();else if(view==='knowledge'){renderKnowledge();renderKnowledgeSearch()}else if(view==='plans')renderReadingPlans();window.scrollTo({top:0,behavior:scrollBehavior()});const heading=target?target.querySelector('h2,h3'):null;if(heading){if(!heading.hasAttribute('tabindex'))heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}}
 function goToCurrentCalendarDate(){const now=new Date();calendarMonth=new Date(now.getFullYear(),now.getMonth(),1);renderCalendar();}
 function setCalendarMonthYear(){const month=Number($('calendarMonthSelect').value),year=Number($('calendarYearSelect').value);if(Number.isFinite(month)&&Number.isFinite(year)){calendarMonth=new Date(year,month,1);renderCalendar();}}
 function changeCalendarMonth(delta){calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+delta,1);renderCalendar();}
@@ -2123,7 +2190,7 @@ function openKnowledgeMatch(bookId,kind,target){
   if(!section)return;
   section.open=true;section.classList.add('knowledge-match-highlight');
   const summary=section.querySelector('summary');
-  requestAnimationFrame(()=>{section.scrollIntoView({block:'center',behavior:'smooth'});if(summary)summary.focus({preventScroll:true});});
+  requestAnimationFrame(()=>{section.scrollIntoView({block:'center',behavior:scrollBehavior()});if(summary)summary.focus({preventScroll:true});});
   setTimeout(()=>section.classList.remove('knowledge-match-highlight'),3200);
  }else if(kind==='quote'){
   const quotes=knowledgeQuotes.filter(q=>String(q.bookId)===String(bookId)).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
@@ -2132,7 +2199,7 @@ function openKnowledgeMatch(bookId,kind,target){
   const el=idx>=0?items[idx]:null;
   if(!el)return;
   el.classList.add('quote-highlight');el.setAttribute('tabindex','-1');
-  requestAnimationFrame(()=>{el.scrollIntoView({block:'center',behavior:'smooth'});el.focus({preventScroll:true});});
+  requestAnimationFrame(()=>{el.scrollIntoView({block:'center',behavior:scrollBehavior()});el.focus({preventScroll:true});});
   setTimeout(()=>el.classList.remove('quote-highlight'),3200);
  }
 }
@@ -2206,7 +2273,7 @@ function libraryBooksPerPage(){
   ? DESKTOP_LIBRARY_BOOKS_PER_PAGE
   : MOBILE_LIBRARY_BOOKS_PER_PAGE;
 }
-function changeLibraryBooksPage(delta){libraryBooksPage=Math.max(1,libraryBooksPage+delta);render();const heading=document.querySelector('.library-books-heading');if(heading)heading.scrollIntoView({block:'nearest',behavior:'smooth'});}
+function changeLibraryBooksPage(delta){libraryBooksPage=Math.max(1,libraryBooksPage+delta);render();const heading=document.querySelector('.library-books-heading');if(heading)heading.scrollIntoView({block:'nearest',behavior:scrollBehavior()});}
 function render(){
  renderReadingHistory();
  renderInsights();
@@ -2264,9 +2331,9 @@ function selectStatusFilter(value){selectedStatusFilters=[statusKey(value)];libr
 function selectAllStatuses(){selectedStatusFilters=[];libraryBooksPage=1;render()}
 function toggleCategoryFilter(value,checked){const key=String(value).toLowerCase();selectedCategoryFilters=selectedCategoryFilters.filter(item=>item.toLowerCase()!==key);if(checked)selectedCategoryFilters.push(value);libraryBooksPage=1;render()}
 function clearCategorySelection(){selectedCategoryFilters=[];selectedStatusFilters=[];libraryBooksPage=1;render()}
-function openAdd(){if(!currentUser){const warning=$('addBookLoginWarning');if(warning)warning.hidden=false;return;}const warning=$('addBookLoginWarning');if(warning)warning.hidden=true;$('bookForm').reset();$('removeBookButton').hidden=true;$('bookId').value='';$('currentPage').value=0;$('startedAt').value='';$('finishedAt').value='';$('coverUrl').value='';$('coverPreview').innerHTML='';$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';renderCategoryOptions(['Other']);$('modalTitle').textContent='Add a book';var focusRowEl=$('focusRow');if(focusRowEl)focusRowEl.hidden=true;$('modal').classList.add('show');$('addBookHeaderButton').classList.add('is-modal-open')}
-function closeModal(){$('modal').classList.remove('show');$('addBookHeaderButton').classList.remove('is-modal-open')}
-function editBook(id){let b=books.find(x=>x.id===id);if(!b)return;$('bookId').value=b.id;$('title').value=b.title;$('author').value=b.author||'';renderCategoryOptions(b.categories??b.category);$('totalPages').value=b.totalPages||'';$('status').value=b.status;$('rating').value=b.rating||'';$('currentPage').value=b.currentPage||0;$('startedAt').value=b.startedAt?String(b.startedAt).slice(0,10):'';$('finishedAt').value=b.completedAt?String(b.completedAt).slice(0,10):'';$('coverUrl').value=b.coverUrl||'';updateCoverPreview();$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';$('modalTitle').textContent='Update book';$('removeBookButton').hidden=false;updateFocusFormRow();$('modal').classList.add('show')}
+function openAdd(){if(!currentUser){const warning=$('addBookLoginWarning');if(warning)warning.hidden=false;return;}const warning=$('addBookLoginWarning');if(warning)warning.hidden=true;$('bookForm').reset();$('removeBookButton').hidden=true;$('bookId').value='';$('currentPage').value=0;$('startedAt').value='';$('finishedAt').value='';$('coverUrl').value='';$('coverPreview').innerHTML='';$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';renderCategoryOptions(['Other']);$('modalTitle').textContent='Add a book';var focusRowEl=$('focusRow');if(focusRowEl)focusRowEl.hidden=true;$('modal').classList.add('show');$('addBookHeaderButton').classList.add('is-modal-open');startBookDialogTrap()}
+function closeModal(){$('modal').classList.remove('show');$('addBookHeaderButton').classList.remove('is-modal-open');if(bookDialogTrap){releaseDialogFocus(bookDialogTrap);bookDialogTrap=null;}}
+function editBook(id){let b=books.find(x=>x.id===id);if(!b)return;$('bookId').value=b.id;$('title').value=b.title;$('author').value=b.author||'';renderCategoryOptions(b.categories??b.category);$('totalPages').value=b.totalPages||'';$('status').value=b.status;$('rating').value=b.rating||'';$('currentPage').value=b.currentPage||0;$('startedAt').value=b.startedAt?String(b.startedAt).slice(0,10):'';$('finishedAt').value=b.completedAt?String(b.completedAt).slice(0,10):'';$('coverUrl').value=b.coverUrl||'';updateCoverPreview();$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';$('modalTitle').textContent='Update book';$('removeBookButton').hidden=false;updateFocusFormRow();$('modal').classList.add('show');startBookDialogTrap()}
 async function quickSaveProgress(id,inputId){
  const book=books.find(b=>b.id===id),input=$(inputId);if(!book||!input)return;
  const previous=Math.max(0,Number(book.currentPage)||0);
