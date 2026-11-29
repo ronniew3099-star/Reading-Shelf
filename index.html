@@ -1108,6 +1108,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 #books>.empty,#categoryOverview>.empty{justify-self:start}
 .analytics-section>.section-head{flex-wrap:wrap}
 .footer{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
+/* Phase 6 Group 4: the Sync now button sits inside the footer chip,
+   beside the persistent sync status text. */
+#syncStatusLine .mini{margin-left:6px}
 
 /* ===== 8. Accessibility (Phase 6 Group 3) ===== */
 /* One visible focus ring for every control that does not already
@@ -1327,7 +1330,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   <section class="notes"><div class="section-head"><h3>What I'm learning</h3><span>Keep the insight, not just the page count</span></div><textarea id="generalNotes" placeholder="A thought, lesson, or action to remember..."></textarea></section>
 </section>
 </main>
-<footer class="footer" id="syncFooter">Sign in to sync across devices. Otherwise, data stays in this browser.</footer>
+<footer class="footer" id="syncFooter"><span id="syncSignedOutLine">Sign in to sync across devices. Otherwise, data stays in this browser.</span><span id="syncStatusLine" hidden><span id="syncStatusText">Not synced yet</span> <button class="mini" type="button" id="syncNowButton" onclick="refreshCloudData()">Sync now</button></span></footer>
 </div>
 <div class="modal" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle"><div class="dialog"><h3 id="confirmTitle" tabindex="-1">Are you sure?</h3><p id="confirmMessage" style="font:14px/1.5 Arial;color:var(--muted);margin:0 0 6px"></p><div id="confirmChoices" class="confirm-choices" hidden></div><input id="confirmInput" class="confirm-input" type="text" hidden><div id="confirmFields" class="confirm-fields" hidden></div><div class="dialog-actions"><button type="button" class="secondary" id="confirmCancel">Cancel</button><button type="button" class="primary" id="confirmOk">Confirm</button></div></div></div>
 <div class="undo-toast" id="undoToast" hidden><span id="undoToastText"></span><button type="button" onclick="undoRemoveBook()">Undo</button></div>
@@ -1438,11 +1441,12 @@ async function recordReadingSession(book,fromPage,toPage,sessionDate=localDateSt
  renderReadingHistory();
  if(currentUser){
   const {data,error}=await db.from('reading_sessions').insert({user_id:currentUser.id,book_id:book.id,pages_read:pages,start_page:start,end_page:end,session_date:session.sessionDate,book_title:book.title||null}).select('*').single();
-  if(error){message('Book progress saved, but reading history could not sync: '+error.message,true);return}
+  if(error){noteSyncProblem('sessions','Reading history could not sync: '+error.message);message('Book progress saved, but reading history could not sync: '+error.message,true);return}
   readingSessions=readingSessions.filter(s=>s.id!==session.id);
   readingSessions.unshift({id:data.id,bookId:data.book_id,pagesRead:Number(data.pages_read)||0,startPage:Number(data.start_page)||0,endPage:Number(data.end_page)||0,sessionDate:data.session_date,createdAt:data.created_at,bookTitle:data.book_title||book.title||''});
   localStorage.setItem('readingShelfSessionsV1',JSON.stringify(readingSessions));
   renderReadingHistory();
+  noteSyncSuccess('sessions');
  }
 }
 function saveReadingSessions(){localStorage.setItem('readingShelfSessionsV1',JSON.stringify(readingSessions));}
@@ -1489,8 +1493,8 @@ async function syncEditedReadingSession(session){
    const {error}=await db.from('reading_sessions').update(payload).eq('id',session.id);
    if(error)throw error;
   }
-  saveReadingSessions();
- }catch(err){message('Reading session updated on this device, but cloud sync failed: '+err.message,true);}
+  saveReadingSessions();noteSyncSuccess('sessions');
+ }catch(err){noteSyncProblem('sessions','Reading session updated on this device, but cloud sync failed: '+err.message);message('Reading session updated on this device, but cloud sync failed: '+err.message,true);}
 }
 async function editReadingSession(sessionId){
  const session=readingSessions.find(s=>String(s.id)===String(sessionId));if(!session)return;
@@ -1529,7 +1533,7 @@ $('generalNotes').value=localStorage.getItem('readingShelfNotes')||'';
 // --- Auth: status line, account header, sign-in panel ---
 function message(t,isError=false){$('authMessage').textContent=t;$('authMessage').style.color=isError?'#9a3d37':'var(--green)'}
 function handleHeaderAccountAction(){if(currentUser){signOut()}else{openAuthModal()}}
-function setAuthUI(user){currentUser=user;const addBookWarning=$('addBookLoginWarning');if(addBookWarning&&user)addBookWarning.hidden=true;$('syncFooter').style.display=user?'none':'';$('authSignedOut').hidden=!!user;$('authSignedIn').hidden=!user;$('authPanel').hidden=true;if(authDialogTrap){releaseDialogFocus(authDialogTrap);authDialogTrap=null;}const accountButton=$('headerAccountButton');if(accountButton)accountButton.classList.remove('is-modal-open');const headerEmail=$('headerAccountEmail');const headerStatus=$('headerAccountStatus');if(headerStatus){const label=headerStatus.querySelector('span');if(label)label.textContent=user?'Signed in':'Signed out';else headerStatus.textContent=user?'Signed in':'Signed out';headerStatus.classList.toggle('is-signed-in',!!user)}if(headerEmail){headerEmail.textContent=user?(user.email||'your account'):'';headerEmail.hidden=!user;headerEmail.title=user?(user.email||'your account'):''}const mobileLine=$('mobileAccountLine');if(mobileLine){mobileLine.innerHTML=user?'<span class="mobile-account-check" aria-hidden="true">✓</span> Signed in · '+(user.email||'your account'):'Signed out';mobileLine.classList.toggle('is-signed-in',!!user)}if(accountButton){const signedIn=!!user;accountButton.title=signedIn?'Sign out':'Sign in';accountButton.setAttribute('aria-label',signedIn?'Sign out':'Sign in');accountButton.classList.toggle('is-signed-in',signedIn);accountButton.innerHTML=signedIn?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M4 12h12M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" /></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" /></svg>'}const saveBookButton=$('saveBookButton');if(saveBookButton)saveBookButton.textContent=user?'Save book':'Log in first';if(user){$('signedInEmail').textContent=user.email||'your account';message('Your reading shelf is connected to the cloud.')}else{message('Not signed in. Sign in to sync your books.')}}
+function setAuthUI(user){currentUser=user;const addBookWarning=$('addBookLoginWarning');if(addBookWarning&&user)addBookWarning.hidden=true;const syncOutLine=$('syncSignedOutLine'),syncLine=$('syncStatusLine');if(syncOutLine)syncOutLine.hidden=!!user;if(syncLine)syncLine.hidden=!user;if(user)renderSyncStatus();$('authSignedOut').hidden=!!user;$('authSignedIn').hidden=!user;$('authPanel').hidden=true;if(authDialogTrap){releaseDialogFocus(authDialogTrap);authDialogTrap=null;}const accountButton=$('headerAccountButton');if(accountButton)accountButton.classList.remove('is-modal-open');const headerEmail=$('headerAccountEmail');const headerStatus=$('headerAccountStatus');if(headerStatus){const label=headerStatus.querySelector('span');if(label)label.textContent=user?'Signed in':'Signed out';else headerStatus.textContent=user?'Signed in':'Signed out';headerStatus.classList.toggle('is-signed-in',!!user)}if(headerEmail){headerEmail.textContent=user?(user.email||'your account'):'';headerEmail.hidden=!user;headerEmail.title=user?(user.email||'your account'):''}const mobileLine=$('mobileAccountLine');if(mobileLine){mobileLine.innerHTML=user?'<span class="mobile-account-check" aria-hidden="true">✓</span> Signed in · '+(user.email||'your account'):'Signed out';mobileLine.classList.toggle('is-signed-in',!!user)}if(accountButton){const signedIn=!!user;accountButton.title=signedIn?'Sign out':'Sign in';accountButton.setAttribute('aria-label',signedIn?'Sign out':'Sign in');accountButton.classList.toggle('is-signed-in',signedIn);accountButton.innerHTML=signedIn?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M4 12h12M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" /></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" /></svg>'}const saveBookButton=$('saveBookButton');if(saveBookButton)saveBookButton.textContent=user?'Save book':'Log in first';if(user){$('signedInEmail').textContent=user.email||'your account';message('Your reading shelf is connected to the cloud.')}else{message('Not signed in. Sign in to sync your books.')}}
 // The sign-in lives in a modal overlay, so it takes no space on the page and
 // the shelf is on the first screen. Sign in opens it; Close, tapping the dim
 // area outside the card, or Escape closes it.
@@ -1730,6 +1734,47 @@ async function lookupBookCovers(){
 }
 
 // --- Data & sync: cloud refresh, load, save ---
+// --- Sync status line (Phase 6 Group 4): a persistent record of the
+// last sync, shown in the footer while signed in. Visibility only:
+// nothing here changes what syncs, in what order, or how conflicts
+// resolve. The last good time is kept in one local key so it survives
+// a restart; a parked problem is kept in memory only, so a reload
+// forgets the problem but keeps the last good time. The line is plain
+// text in the reading order, not a live region: message() already
+// announces every sync outcome in the header status line as it
+// happens, and this line is the record that stays behind.
+const LAST_SYNC_KEY='readingShelfLastSyncedV1';
+let lastSyncOkAt=Number(localStorage.getItem(LAST_SYNC_KEY))||0;
+let syncProblem=null,lastSyncFailedAt=0,plansLoadWarning='';
+function formatSyncTime(ts){
+ const d=new Date(ts),now=new Date(),time=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ if(d.toDateString()===now.toDateString())return 'today at '+time;
+ const yesterday=new Date(now);yesterday.setDate(now.getDate()-1);
+ if(d.toDateString()===yesterday.toDateString())return 'yesterday at '+time;
+ return d.toLocaleDateString([],{month:'long',day:'numeric'})+(d.getFullYear()!==now.getFullYear()?', '+d.getFullYear():'')+' at '+time;
+}
+function renderSyncStatus(){
+ const el=$('syncStatusText');if(!el)return;
+ if(syncProblem){
+  el.textContent=lastSyncOkAt?('Last synced '+formatSyncTime(lastSyncOkAt)+' · Some items did not sync. '+syncProblem.text):('Last sync failed '+formatSyncTime(lastSyncFailedAt||Date.now())+'. '+syncProblem.text+' Showing what’s saved on this device.');
+ }else if(lastSyncOkAt){
+  el.textContent='Last synced '+formatSyncTime(lastSyncOkAt);
+ }else{
+  el.textContent='Not synced yet';
+ }
+}
+function noteSyncSuccess(source){
+ lastSyncOkAt=Date.now();
+ try{localStorage.setItem(LAST_SYNC_KEY,String(lastSyncOkAt));}catch(e){}
+ if(!syncProblem||source==='load'||syncProblem.source===source)syncProblem=null;
+ renderSyncStatus();
+}
+function noteSyncProblem(source,text){
+ if(source==='load'){lastSyncOkAt=Date.now();try{localStorage.setItem(LAST_SYNC_KEY,String(lastSyncOkAt));}catch(e){}}
+ else lastSyncFailedAt=Date.now();
+ syncProblem={source,text};
+ renderSyncStatus();
+}
 async function refreshCloudData(){
  const button=$('refreshCloudButton');
  if(!currentUser){message('Sign in to refresh your cloud shelf.',true);return;}
@@ -1827,11 +1872,14 @@ async function loadCloudData(){
   // Always render the available data, even if one or more cloud requests fail.
   render();renderKnowledge();renderReadingPlans();
   syncing=false;
+  const allWarnings=plansLoadWarning?warnings.concat(plansLoadWarning):warnings;
+  if(allWarnings.length)noteSyncProblem('load',allWarnings.join(' '));
+  else noteSyncSuccess('load');
   if(warnings.length)message('Partial cloud sync. '+warnings.join(' '),true);
   else message('Cloud sync is active. Your books, history, and notes are loaded.');
  }
 }
-async function persist(){localStorage.setItem(KEY,JSON.stringify(books));render();if(!currentUser)return;try{for(let i=0;i<books.length;i++){const b=books[i],isUuid=typeof b.id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(b.id);const payload={user_id:currentUser.id,title:b.title,author:b.author||null,category:JSON.stringify(parseCategories(b.categories??b.category)),page_count:b.totalPages||null,current_page:b.currentPage||0,status:b.status==='want'?'want-to-read':b.status,notes:b.notes||null,rating:b.rating||null,cover_url:b.coverUrl||null,completed_at:b.completedAt||null};if(isUuid){const {error}=await db.from('books').update(payload).eq('id',b.id);if(error)throw error}else{const {data,error}=await db.from('books').insert(payload).select('id').single();if(error)throw error;books[i].id=data.id}}localStorage.setItem(KEY,JSON.stringify(books));message('Saved to your cloud shelf.')}catch(err){message('Could not save to cloud: '+err.message,true)}}
+async function persist(){localStorage.setItem(KEY,JSON.stringify(books));render();if(!currentUser)return;try{for(let i=0;i<books.length;i++){const b=books[i],isUuid=typeof b.id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(b.id);const payload={user_id:currentUser.id,title:b.title,author:b.author||null,category:JSON.stringify(parseCategories(b.categories??b.category)),page_count:b.totalPages||null,current_page:b.currentPage||0,status:b.status==='want'?'want-to-read':b.status,notes:b.notes||null,rating:b.rating||null,cover_url:b.coverUrl||null,completed_at:b.completedAt||null};if(isUuid){const {error}=await db.from('books').update(payload).eq('id',b.id);if(error)throw error}else{const {data,error}=await db.from('books').insert(payload).select('id').single();if(error)throw error;books[i].id=data.id}}localStorage.setItem(KEY,JSON.stringify(books));noteSyncSuccess('books');message('Saved to your cloud shelf.')}catch(err){noteSyncProblem('books','Could not save to cloud: '+err.message);message('Could not save to cloud: '+err.message,true)}}
 async function saveGoal(){
  goal=Math.max(1,Number($('goalInput').value)||5);
  $('goalInput').value=goal;if($('settingsGoalInput'))$('settingsGoalInput').value=goal;
@@ -1839,7 +1887,8 @@ async function saveGoal(){
  renderInsights();renderGoalProgress();
  if(currentUser){
   const {error}=await db.from('reading_settings').upsert({user_id:currentUser.id,daily_page_goal:goal,annual_book_goal:annualBookGoal,general_notes:$('generalNotes').value||''});
-  if(error){message('Could not save goal: '+error.message,true);return;}
+  if(error){noteSyncProblem('settings','Could not save goal: '+error.message);message('Could not save goal: '+error.message,true);return;}
+  noteSyncSuccess('settings');
  }
  message(currentUser?'Daily goal saved to your cloud shelf.':'Daily goal saved on this device.');
 }
@@ -2017,8 +2066,8 @@ async function saveAnnualGoal(){
  renderAdvancedAnalytics();
  if(currentUser){
   const {error}=await db.from('reading_settings').upsert({user_id:currentUser.id,daily_page_goal:goal,annual_book_goal:annualBookGoal,general_notes:$('generalNotes').value||''});
-  if(error)message('Annual target saved on this device, but cloud sync failed: '+error.message,true);
-  else message('Annual reading target saved.');
+  if(error){noteSyncProblem('settings','Annual target saved on this device, but cloud sync failed: '+error.message);message('Annual target saved on this device, but cloud sync failed: '+error.message,true);}
+  else {noteSyncSuccess('settings');message('Annual reading target saved.');}
  }else message('Annual reading target saved on this device.');
 }
 
@@ -2028,7 +2077,8 @@ async function saveGeneralNotes(){
  localStorage.setItem('readingShelfNotes',notes);
  if(!currentUser)return;
  const {error}=await db.from('reading_settings').upsert({user_id:currentUser.id,daily_page_goal:goal,annual_book_goal:annualBookGoal,general_notes:notes});
- if(error)message('Could not save notes: '+error.message,true);
+ if(error){noteSyncProblem('settings','Could not save notes: '+error.message);message('Could not save notes: '+error.message,true);}
+ else noteSyncSuccess('settings');
 }
 $('generalNotes').addEventListener('input',()=>{
  localStorage.setItem('readingShelfNotes',$('generalNotes').value);
@@ -2088,7 +2138,8 @@ async function saveBookKnowledge(showMessage=true){
  if(currentUser&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)){
   const payload={user_id:currentUser.id,book_id:id,summary:record.summary,key_concepts:record.keyConcepts,takeaways:record.takeaways,applications:record.applications,reflection_questions:record.reflectionQuestions,updated_at:record.updatedAt};
   const {error}=await db.from('book_knowledge').upsert(payload,{onConflict:'book_id'});
-  if(error){$('knowledgeSaveStatus').textContent='Cloud save failed';message('Knowledge saved on this device, but cloud sync failed: '+error.message,true);return;}
+  if(error){$('knowledgeSaveStatus').textContent='Cloud save failed';noteSyncProblem('knowledge','Knowledge saved on this device, but cloud sync failed: '+error.message);message('Knowledge saved on this device, but cloud sync failed: '+error.message,true);return;}
+  noteSyncSuccess('knowledge');
   $('knowledgeSaveStatus').textContent='Synced to cloud';
  }
  renderKnowledgeBookListOnly();
@@ -2102,8 +2153,9 @@ async function syncNewQuoteToCloud(quote){
  if(!(currentUser&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(quote.bookId))))return {status:'local'};
  const payload={user_id:currentUser.id,book_id:quote.bookId,quote_text:quote.quoteText,page_reference:quote.pageReference||null,personal_note:quote.personalNote||null};
  const {data,error}=await db.from('book_quotes').insert(payload).select('*').single();
- if(error)return {status:'failed',error};
+ if(error){noteSyncProblem('quotes','Quote saved on this device, but cloud sync failed: '+((error&&error.message)||'unavailable'));return {status:'failed',error};}
  quote.id=data.id;quote.createdAt=data.created_at;saveQuotesLocally();
+ noteSyncSuccess('quotes');
  return {status:'synced'};
 }
 async function addKnowledgeQuoteForBook(bookId,quoteText,pageReference,personalNote){
@@ -2146,7 +2198,8 @@ async function editKnowledgeQuote(id){
  if(currentUser&&!String(q.id).startsWith('local-')){
   const {error}=await db.from('book_quotes').update({quote_text:q.quoteText,page_reference:q.pageReference||null,personal_note:q.personalNote||null}).eq('id',q.id);
   renderKnowledge();renderKnowledgeSearch();
-  if(error){message('Quote updated on this device, but cloud sync failed: '+error.message,true);return;}
+  if(error){noteSyncProblem('quotes','Quote updated on this device, but cloud sync failed: '+error.message);message('Quote updated on this device, but cloud sync failed: '+error.message,true);return;}
+  noteSyncSuccess('quotes');
   message('Quote updated and synced.');return;
  }
  renderKnowledge();renderKnowledgeSearch();message('Quote updated.');
@@ -2154,7 +2207,7 @@ async function editKnowledgeQuote(id){
 async function deleteKnowledgeQuote(id){
  const q=knowledgeQuotes.find(x=>String(x.id)===String(id));if(!q)return;
  if(!(await askConfirm('Delete this quote?','Delete this saved quote?','Delete')))return;
- if(currentUser&&!String(id).startsWith('local-')){const {error}=await db.from('book_quotes').delete().eq('id',id);if(error){message('Could not delete quote: '+error.message,true);return;}}
+ if(currentUser&&!String(id).startsWith('local-')){const {error}=await db.from('book_quotes').delete().eq('id',id);if(error){noteSyncProblem('quotes','Could not delete quote: '+error.message);message('Could not delete quote: '+error.message,true);return;}noteSyncSuccess('quotes');}
  knowledgeQuotes=knowledgeQuotes.filter(x=>String(x.id)!==String(id));localStorage.setItem('readingShelfQuotesV1',JSON.stringify(knowledgeQuotes));
  renderKnowledge();renderKnowledgeSearch();message('Quote deleted.');
 }
@@ -2408,7 +2461,7 @@ async function removeBook(id){
  books=books.filter(b=>b.id!==id);
  if(currentUser){
   const {error}=await db.from('books').delete().eq('id',id);
-  if(error){books.splice(index,0,removed);render();message('Could not remove from cloud: '+error.message,true);return;}
+  if(error){books.splice(index,0,removed);render();noteSyncProblem('books','Could not remove book from cloud: '+error.message);message('Could not remove from cloud: '+error.message,true);return;}
  }
  await persist();
  lastRemovedBook=removed;lastRemovedIndex=index;
@@ -2524,6 +2577,7 @@ function planBookStatus(item){
  return `${Math.max(0,Number(b.totalPages)-Number(b.currentPage||0))} pages remaining`;
 }
 async function loadReadingPlans(){
+ plansLoadWarning='';
  if(!currentUser){renderReadingPlans();return;}
  try{
   const {data:plans,error}=await db.from('reading_plans').select('*').eq('user_id',currentUser.id).order('created_at',{ascending:false});
@@ -2545,6 +2599,7 @@ async function loadReadingPlans(){
   plansCloudReady=true;planLocalSave();
  }catch(err){
   plansCloudReady=false;
+  plansLoadWarning='Reading Plans could not sync. Your existing shelf is unchanged. '+(err.message||'');
   message('Reading Plans could not sync. Your existing shelf is unchanged. '+(err.message||''),true);
  }
  renderReadingPlans();
@@ -2808,8 +2863,8 @@ async function savePlanBookOrder(){
  ordered.forEach((item,index)=>item.sequence_number=index+1);
  planLocalSave();
  if(currentUser&&plansCloudReady){
-  try{for(const item of ordered){if(!planIsUuid(item.id))continue;const {error}=await db.from('reading_plan_books').update({sequence_number:item.sequence_number}).eq('id',item.id).eq('user_id',currentUser.id);if(error)throw error;}}
-  catch(err){message('The new order is saved on this device, but cloud sync failed: '+err.message,true);return false;}
+  try{for(const item of ordered){if(!planIsUuid(item.id))continue;const {error}=await db.from('reading_plan_books').update({sequence_number:item.sequence_number}).eq('id',item.id).eq('user_id',currentUser.id);if(error)throw error;}noteSyncSuccess('plans');}
+  catch(err){noteSyncProblem('plans','The new book order is saved on this device, but cloud sync failed: '+err.message);message('The new order is saved on this device, but cloud sync failed: '+err.message,true);return false;}
  }
  return true;
 }
@@ -2974,7 +3029,7 @@ async function submitPlanSetup(mode){
   const next=readingPlanBooks.reduce((m,i)=>Math.max(m,Number(i.sequence_number)||0),0)+1;
   if(currentUser&&plansCloudReady){
    const rows=chosen.filter(b=>planIsUuid(b.id)).map((b,i)=>({user_id:currentUser.id,plan_id:plan.id,book_id:b.id,sequence_number:next+i,schedule_mode:Number(b.totalPages)>0?'pages':'manual'}));
-   if(rows.length){const {data,error}=await db.from('reading_plan_books').insert(rows).select('*');if(error){message('Could not add books: '+error.message,true);return;}readingPlanBooks.push(...(data||[]));}
+   if(rows.length){const {data,error}=await db.from('reading_plan_books').insert(rows).select('*');if(error){noteSyncProblem('plans','Could not add books: '+error.message);message('Could not add books: '+error.message,true);return;}readingPlanBooks.push(...(data||[]));noteSyncSuccess('plans');}
   }else chosen.forEach((b,i)=>readingPlanBooks.push({id:`local-plan-book-${Date.now()}-${i}`,plan_id:plan.id,book_id:b.id,sequence_number:next+i,schedule_mode:Number(b.totalPages)>0?'pages':'manual',chapter_count:null,current_chapter:0,chapters_per_day:1,manual_assignment:null}));
   planLocalSave();renderReadingPlans();message(`${chosen.length} book${chosen.length===1?'':'s'} added.`);return;
  }
@@ -2996,16 +3051,17 @@ async function submitPlanSetup(mode){
  const draft={name,start_date,target_end_date,daily_page_goal,reading_days,status:'active'};
  if(currentUser){
   const {data,error}=await db.from('reading_plans').insert({...draft,user_id:currentUser.id}).select('*').single();
-  if(error){message('Could not create plan: '+error.message,true);return;}plan=data;
+  if(error){noteSyncProblem('plans','Could not create plan: '+error.message);message('Could not create plan: '+error.message,true);return;}plan=data;
  }else plan={id:'local-plan-'+Date.now(),...draft,created_at:new Date().toISOString()};
  let items=[];
  if(isUnread){
   if(currentUser){
    const rows=chosenUnread.filter(b=>planIsUuid(b.id)).map((b,i)=>({user_id:currentUser.id,plan_id:plan.id,book_id:b.id,sequence_number:i+1,schedule_mode:Number(b.totalPages)>0?'pages':'manual'}));
-   if(rows.length){const {data,error}=await db.from('reading_plan_books').insert(rows).select('*');if(error){message('Plan created, but its books could not be added: '+error.message,true);readingPlans.unshift(plan);selectedReadingPlanId=plan.id;planLocalSave();renderReadingPlans();return;}items=data||[];}
+   if(rows.length){const {data,error}=await db.from('reading_plan_books').insert(rows).select('*');if(error){noteSyncProblem('plans','Plan created, but its books could not be added: '+error.message);message('Plan created, but its books could not be added: '+error.message,true);readingPlans.unshift(plan);selectedReadingPlanId=plan.id;planLocalSave();renderReadingPlans();return;}items=data||[];}
   }else items=chosenUnread.map((b,i)=>({id:`local-plan-book-${Date.now()}-${i}`,plan_id:plan.id,book_id:b.id,user_id:null,sequence_number:i+1,schedule_mode:Number(b.totalPages)>0?'pages':'manual',chapter_count:null,current_chapter:0,chapters_per_day:1,manual_assignment:null}));
  }
  readingPlans.unshift(plan);selectedReadingPlanId=plan.id;readingPlanBooks=items;loadedPlanBookIds.add(String(plan.id));planLocalSave();renderReadingPlans();
+ if(currentUser)noteSyncSuccess('plans');
  message(isEmpty?'Empty reading plan created.':`Created a plan with ${items.length} book${items.length===1?'':'s'}.`);
 }
 function createEmptyReadingPlan(){renderPlanSetupPanel('empty');}
@@ -3029,7 +3085,7 @@ async function saveReadingPlanSettings(){
  if(!reading_days.length){message('Choose at least one reading day.',true);return;}
  const oldGoal=Math.max(1,Number(plan.daily_page_goal)||25);
  const patch={name,start_date,target_end_date,daily_page_goal,reading_days};
- if(currentUser&&plansCloudReady&&planIsUuid(plan.id)){const {error}=await db.from('reading_plans').update(patch).eq('id',plan.id).eq('user_id',currentUser.id);if(error){message('Could not save plan settings: '+error.message,true);return;}}
+ if(currentUser&&plansCloudReady&&planIsUuid(plan.id)){const {error}=await db.from('reading_plans').update(patch).eq('id',plan.id).eq('user_id',currentUser.id);if(error){noteSyncProblem('plans','Could not save plan settings: '+error.message);message('Could not save plan settings: '+error.message,true);return;}noteSyncSuccess('plans');}
  Object.assign(plan,patch);planLocalSave();
  let rebuilt=false;
  if(daily_page_goal!==oldGoal)rebuilt=await offerTodayRebuildAfterPaceChange(plan,oldGoal,daily_page_goal);
@@ -3060,7 +3116,7 @@ async function configurePlanBook(id){
  Object.assign(item,patch);await savePlanBookItem(item);renderReadingPlans();message('How you track this book is saved.');
 }
 async function savePlanBookItem(item){
- if(currentUser&&plansCloudReady&&planIsUuid(item.id)){const patch={schedule_mode:item.schedule_mode,chapter_count:item.chapter_count||null,current_chapter:Number(item.current_chapter)||0,chapters_per_day:Number(item.chapters_per_day)||1,manual_assignment:item.manual_assignment||null};const {error}=await db.from('reading_plan_books').update(patch).eq('id',item.id).eq('user_id',currentUser.id);if(error){message('Saved on this device, but cloud sync failed: '+error.message,true);}}
+ if(currentUser&&plansCloudReady&&planIsUuid(item.id)){const patch={schedule_mode:item.schedule_mode,chapter_count:item.chapter_count||null,current_chapter:Number(item.current_chapter)||0,chapters_per_day:Number(item.chapters_per_day)||1,manual_assignment:item.manual_assignment||null};const {error}=await db.from('reading_plan_books').update(patch).eq('id',item.id).eq('user_id',currentUser.id);if(error){noteSyncProblem('plans','Plan book saved on this device, but cloud sync failed: '+error.message);message('Saved on this device, but cloud sync failed: '+error.message,true);}else noteSyncSuccess('plans');}
  planLocalSave();
 }
 async function advancePlanChapters(id){
@@ -3072,11 +3128,11 @@ async function advancePlanChapters(id){
 async function removePlanBook(id){
  const item=readingPlanBooks.find(i=>String(i.id)===String(id));if(!item)return;
  if(!(await askConfirm('Remove from plan?','Remove this book from the plan? It will remain in My Library.','Remove')))return;
- if(currentUser&&plansCloudReady&&planIsUuid(item.id)){const {error}=await db.from('reading_plan_books').delete().eq('id',item.id).eq('user_id',currentUser.id);if(error){message('Could not remove book from cloud plan: '+error.message,true);return;}}
+ if(currentUser&&plansCloudReady&&planIsUuid(item.id)){const {error}=await db.from('reading_plan_books').delete().eq('id',item.id).eq('user_id',currentUser.id);if(error){noteSyncProblem('plans','Could not remove book from cloud plan: '+error.message);message('Could not remove book from cloud plan: '+error.message,true);return;}noteSyncSuccess('plans');}
  readingPlanBooks=readingPlanBooks.filter(i=>String(i.id)!==String(id));planLocalSave();renderReadingPlans();
 }
-async function markPlanCompleted(){const plan=activeReadingPlan();if(!plan)return;if(!(await askConfirm('Mark plan completed?','Mark this reading plan as completed? Your books will not change.','Mark completed')))return;if(currentUser&&plansCloudReady&&planIsUuid(plan.id)){const {error}=await db.from('reading_plans').update({status:'completed'}).eq('id',plan.id).eq('user_id',currentUser.id);if(error){message('Could not update plan: '+error.message,true);return;}}plan.status='completed';planLocalSave();renderReadingPlans();message('Plan marked completed.');}
-async function deleteReadingPlan(){const plan=activeReadingPlan();if(!plan)return;if(!(await askConfirm('Delete this plan?','Delete this reading plan and its assignments? Your books and reading history will remain.','Delete')))return;if(currentUser&&plansCloudReady&&planIsUuid(plan.id)){const {error}=await db.from('reading_plans').delete().eq('id',plan.id).eq('user_id',currentUser.id);if(error){message('Could not delete plan: '+error.message,true);return;}}readingPlans=readingPlans.filter(p=>String(p.id)!==String(plan.id));readingPlanBooks=readingPlanBooks.filter(i=>String(i.plan_id)!==String(plan.id));selectedReadingPlanId='';delete planBookCountCache[String(plan.id)];loadedPlanBookIds.delete(String(plan.id));planLocalSave();renderReadingPlans();message('Reading plan deleted. Your bookshelf was not changed.');}
+async function markPlanCompleted(){const plan=activeReadingPlan();if(!plan)return;if(!(await askConfirm('Mark plan completed?','Mark this reading plan as completed? Your books will not change.','Mark completed')))return;if(currentUser&&plansCloudReady&&planIsUuid(plan.id)){const {error}=await db.from('reading_plans').update({status:'completed'}).eq('id',plan.id).eq('user_id',currentUser.id);if(error){noteSyncProblem('plans','Could not update plan: '+error.message);message('Could not update plan: '+error.message,true);return;}noteSyncSuccess('plans');}plan.status='completed';planLocalSave();renderReadingPlans();message('Plan marked completed.');}
+async function deleteReadingPlan(){const plan=activeReadingPlan();if(!plan)return;if(!(await askConfirm('Delete this plan?','Delete this reading plan and its assignments? Your books and reading history will remain.','Delete')))return;if(currentUser&&plansCloudReady&&planIsUuid(plan.id)){const {error}=await db.from('reading_plans').delete().eq('id',plan.id).eq('user_id',currentUser.id);if(error){noteSyncProblem('plans','Could not delete plan: '+error.message);message('Could not delete plan: '+error.message,true);return;}noteSyncSuccess('plans');}readingPlans=readingPlans.filter(p=>String(p.id)!==String(plan.id));readingPlanBooks=readingPlanBooks.filter(i=>String(i.plan_id)!==String(plan.id));selectedReadingPlanId='';delete planBookCountCache[String(plan.id)];loadedPlanBookIds.delete(String(plan.id));planLocalSave();renderReadingPlans();message('Reading plan deleted. Your bookshelf was not changed.');}
 
 // --- Init: exported handlers, startup, service worker ---
 // Keep existing inline HTML button handlers working.
