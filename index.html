@@ -80,15 +80,15 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .category-tile strong{padding-right:22px}
 .category-filter button:disabled{opacity:.45;cursor:default}
 .category-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:0 0 17px}
-.category-tile{border:1px solid var(--line);background:var(--paper);border-radius:var(--radius);padding:12px;text-align:left;color:var(--ink);box-shadow:var(--shadow);transition:border-color .15s,transform .15s}
-.category-tile:hover{border-color:var(--green);transform:translateY(-1px)}
-.category-tile.active{border:2px solid var(--green);background:#587258;padding:11px}
+.category-tile{border:1px solid var(--line);background:var(--paper);border-radius:var(--radius);padding:10px;text-align:left;color:var(--ink);box-shadow:none;transition:border-color .15s}
+.category-tile:hover{border-color:var(--green)}
+.category-tile.active{border:2px solid var(--green);background:#587258;padding:9px}
 .category-tile.active strong{color:#F7FFF7}
 .category-tile.active span{color:#F7FFF7}
 .category-tile.active .category-number{color:#F7FFF7}
 .category-tile.active .category-check{accent-color:#F7FFF7}
 .category-tile strong{display:block;font:13px Arial;color:var(--green);line-height:1.35}
-.category-tile span{display:block;font:11px Arial;color:var(--muted);margin-top:5px}
+.category-tile span{display:block;font:11px Arial;color:var(--muted);margin-top:3px}
 .category-tile .category-number{font:inherit;color:var(--green);margin-right:4px}
 .category-tile.disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .category-tile.disabled:hover{border-color:var(--line);transform:none}
@@ -606,8 +606,8 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
   backdrop-filter: blur(12px);
 }
 
-/* Responsive refinements: sticky toolbars, tablet category-first layout, and book pagination */
-.library-books-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:24px 0 12px}
+/* Responsive refinements: sticky toolbars, tablet library layout, and book pagination */
+.library-books-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 13px}
 .library-books-heading h3{font:normal 21px Georgia,serif;margin:0 auto 0 0}
 .library-range{font:12px Arial;color:var(--muted);white-space:nowrap}
 .library-pagination{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
@@ -616,13 +616,8 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .library-pagination button:disabled{opacity:.4;cursor:default}
 @media(min-width:641px) and (max-width:1100px){
  #libraryView{display:grid;grid-template-columns:1fr;align-content:start}
- #libraryView>.panel-category{order:1}
- #libraryView>.section-head{order:3}
- #libraryView>.panel-status{order:4}
- #libraryView>.category-filter{order:5}
- #libraryView>.library-search{order:6}
- #libraryView>.library-books-heading{order:7}
- #libraryView>#books{order:8}
+ /* No order overrides: the tablet visual order matches the DOM
+    (title, Reading status, Browse by category, collection). */
  #libraryView>.section-head,#libraryView>.library-panel,#libraryView>.category-filter,#libraryView>.library-search,#libraryView>.library-books-heading,#libraryView>#books{grid-column:1}
  #categoryOverview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
  .category-tile{min-width:0}
@@ -639,10 +634,10 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
  .top-actions.mobile-actions-expanded #exportExcelButton,.top-actions.mobile-actions-expanded #addBookHeaderButton{display:inline-grid}
  .brand h1{font-size:16px;white-space:nowrap}
  .brand small{display:none}
- #categoryOverview{max-height:410px;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:2px 3px 8px}
+ #categoryOverview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #statusOverview{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  .category-tile{min-width:0}
  .library-books-heading{gap:5px}
- .library-books-heading h3{font-size:19px}
  .library-range{font-size:10px}
  .library-pagination{gap:3px}
  .library-pagination button{min-width:25px;height:27px;padding:0 6px;font-size:11px}
@@ -1067,7 +1062,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .also-reading-list{gap:14px}
 .history-panel{margin:30px 0}
 .calendar-panel{margin:22px 0 26px}
-.library-books-heading{margin:30px 0 14px}
+.library-books-heading{margin:14px 0 13px}
 .notes{margin-top:34px}
 .footer{margin-top:44px}
 .dialog{box-shadow:0 18px 48px rgba(40,32,20,.25)}
@@ -1172,7 +1167,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .top #mobileActionsToggle{background:#e9f1e9!important;color:var(--ink)!important}
 
 /* ===== 10. F7FFF7 design: library section panels, pressed states ===== */
-/* The Filter by status and Browse by category sections sit in
+/* The Reading status and Browse by category sections sit in
    pale panels (Ronnie's mockups, Nov 28): #F7FFF7 with the app's
    card border, radius, and shadow. The heads inside no longer
    match the .app-view>.section-head chip selectors, so the panel
@@ -1249,7 +1244,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 <section id="libraryView" class="app-view" hidden>
 <div class="section-head"><h3>My bookshelf</h3><span id="bookCount">0 of 0 books displayed</span></div>
 <div class="library-panel panel-status">
-<div class="section-head"><h3>Filter by status</h3><span>Choose a status</span></div>
+<div class="section-head"><h3>Reading status</h3><span>Choose a status</span></div>
 <div class="category-overview" id="statusOverview" aria-label="Select a reading status"></div>
 </div>
 <div class="library-panel panel-category">
@@ -1257,7 +1252,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 <div class="category-overview" id="categoryOverview" aria-label="Select one or more book categories"></div>
 </div>
 <div class="category-filter"><span id="categoryResultCount" aria-live="polite">Showing all books</span><button type="button" id="clearCategorySelection" onclick="clearCategorySelection()" disabled>Clear selection</button></div><input id="librarySearchInput" class="library-search" type="search" placeholder="Search your books by title or author" aria-label="Search your books by title or author" oninput="setLibrarySearch(this.value)">
-<div class="library-books-heading"><h3>Books</h3><div class="library-pagination" id="libraryPagination" aria-label="Book pages"></div><span class="library-range" id="libraryRange">Showing 0–0 of 0</span></div><div class="books" id="books"></div>
+<div class="library-books-heading"><h3>My collection</h3><div class="library-pagination" id="libraryPagination" aria-label="Book pages"></div><span class="library-range" id="libraryRange">Showing 0–0 of 0</span></div><div class="books" id="books"></div>
 </section>
 <section id="bookView" class="app-view" hidden>
 <div class="back-row"><button type="button" class="secondary" onclick="closeBookDetails()">← Back to library</button></div>
