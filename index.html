@@ -1333,6 +1333,56 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .notes>.section-head{margin:0 0 13px}
 .notes>.section-head h3,.notes>.section-head>span{background:transparent;padding:0}
 .notes textarea{background:#fff}
+/* ===== 12. Header swap: labels, Menu dropdown, skinnier nav (Ronnie, Nov 29) ===== */
+/* Ronnie's annotated screenshot: Add book and the expand toggle
+   trade places, every header button gains a text label, the extra
+   buttons (Sign in/out, Sync now, Export Excel) open in a floating
+   dropdown under a "Menu" toggle instead of spreading the header
+   wider, and the green nav bar gets skinnier. The toggle chevron
+   points down when the menu is closed and up - with darker,
+   bolder text - when it is open. The old .mobile-actions-expanded
+   machinery is retired: the toggle JS now drives .header-menu-open
+   on .top-actions plus .open/hidden on #headerMenuPanel, so none
+   of the old expanded-state rules (32px squares, hidden brand
+   title) can fire. Handlers and functions are unchanged. */
+.btn-label{font:600 12px Arial,sans-serif;white-space:nowrap}
+.top-actions .icon-action{gap:7px}
+@media (min-width:641px){
+  /* Desktop/tablet: buttons size to their icon + label; the menu
+     panel wrapper generates no box, so its buttons stay in the
+     header row in their old order (account, sync, export, Add
+     book last). The Menu toggle stays hidden, as before. */
+  .top-actions .icon-action{width:auto;height:42px;min-width:42px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center}
+  .header-menu-panel{display:contents}
+  .top-actions #headerAccountButton{order:1}
+  .top-actions #refreshCloudButton{order:2}
+  .top-actions #exportExcelButton{order:3}
+  .top-actions #addBookHeaderButton{order:4}
+}
+@media (max-width:640px){
+  /* Phone: the actions become a narrow column - Add book on its
+     own top row, the Menu toggle under it - and the extra buttons
+     float in a dropdown panel hung off the actions box, so the
+     header height is identical with the menu open or closed. */
+  .top-actions{position:relative;display:flex;flex-direction:column;align-items:stretch;width:172px;max-width:48%;flex:0 0 auto;gap:6px}
+  .top .top-actions #addBookHeaderButton{order:0;display:inline-flex;height:40px;min-height:40px;width:100%;padding:0 12px;align-items:center;justify-content:center}
+  .top .top-actions #mobileActionsToggle{order:1;display:inline-flex!important;width:100%!important;height:40px;min-height:40px;min-width:0;padding:0 12px;align-items:center;justify-content:center;flex:0 0 auto!important}
+  .top .top-actions #mobileActionsToggle svg{width:17px;height:17px}
+  .top .top-actions #mobileActionsToggle svg path{d:path("m5 9 7 7 7-7")}
+  .top .top-actions.header-menu-open #mobileActionsToggle{color:var(--green)!important}
+  .top .top-actions.header-menu-open #mobileActionsToggle .btn-label{font-weight:700}
+  .top .top-actions.header-menu-open #mobileActionsToggle svg path{d:path("m5 15 7-7 7 7")}
+  .top-actions .add-book-login-warning{order:5;display:none;margin:0;text-align:right}
+  .top-actions .add-book-login-warning:not([hidden]){display:block}
+  .header-menu-panel{display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:120;width:100%;min-width:172px;flex-direction:column;background:#F7FFF7;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:6px}
+  .header-menu-panel.open{display:flex}
+  #headerMenuPanel.open>button{display:flex!important;width:100%!important;height:44px!important;min-height:44px!important;min-width:0!important;flex:0 0 auto;padding:0 12px!important;align-items:center;justify-content:flex-start;gap:9px;border-radius:6px;text-align:left}
+  .header-menu-panel>button + button{border-top:1px solid var(--line)}
+  /* Skinnier green nav bar: 58px down to 50px (items 48->42px,
+     bar padding 4->3px). Tap targets stay at least 40px tall. */
+  .main-nav{padding:3px}
+  .main-nav .nav-item{min-height:42px}
+}
 </style>
 </head>
 <body>
@@ -1341,12 +1391,6 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 <span class="header-account-status" id="headerAccountStatus"><svg class="signed-in-indicator" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>Signed out</span></span>
 <span class="add-book-login-warning" id="addBookLoginWarning" hidden>Sign in first</span>
 <span class="header-account-email" id="headerAccountEmail" hidden></span>
-<div class="mobile-action-head">
-<button class="secondary icon-action mobile-actions-toggle" type="button" id="mobileActionsToggle" onclick="toggleMobileHeaderActions()" aria-label="Expand actions" aria-expanded="false" title="Expand actions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
-<button class="secondary icon-action" type="button" id="headerAccountButton" onclick="handleHeaderAccountAction()" title="Sign in" aria-label="Sign in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" /></svg></button>
-<button class="secondary icon-action" type="button" id="refreshCloudButton" onclick="refreshCloudData()" title="Sync now" aria-label="Sync now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2" /></svg></button>
-</div>
-<button class="secondary icon-action" type="button" id="exportExcelButton" onclick="exportExcel()" title="Export Excel" aria-label="Export Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13l3 5m0-5-3 5m6-5v5m0-5 3 5m0-5-3 5" /></svg></button>
 <button class="primary icon-action" type="button" id="addBookHeaderButton" onclick="openAdd()" title="Add a book" aria-label="Add a book"><span class="add-book-icon-combo" aria-hidden="true">
   <svg class="add-book-plus-icon" viewBox="0 0 24 24" focusable="false">
     <path d="M12 3v18M3 12h18"/>
@@ -1355,7 +1399,13 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
     <path d="M12 6.2C9.7 4.5 6.7 4 3.5 4.8v14.7c3.2-.8 6.2-.3 8.5 1.5 2.3-1.8 5.3-2.3 8.5-1.5V4.8c-3.2-.8-6.2-.3-8.5 1.4Z"/>
     <path d="M12 6.2v14.8M6.2 8.2c1.7-.2 3.3.1 4.6.8M17.8 8.2c-1.7-.2-3.3.1-4.6.8M6.2 12c1.7-.2 3.3.1 4.6.8M17.8 12c-1.7-.2-3.3.1-4.6.8"/>
   </svg>
-</span></button>
+</span><span class="btn-label">Add book</span></button>
+<button class="secondary icon-action mobile-actions-toggle" type="button" id="mobileActionsToggle" onclick="toggleMobileHeaderActions()" aria-label="Expand menu" aria-expanded="false" aria-controls="headerMenuPanel" title="Expand menu"><span class="btn-label">Menu</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>
+<div class="header-menu-panel" id="headerMenuPanel" hidden>
+<button class="secondary icon-action" type="button" id="headerAccountButton" onclick="handleHeaderAccountAction()" title="Sign in" aria-label="Sign in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" /></svg><span class="btn-label">Sign in</span></button>
+<button class="secondary icon-action" type="button" id="refreshCloudButton" onclick="refreshCloudData()" title="Sync now" aria-label="Sync now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2" /></svg><span class="btn-label">Sync now</span></button>
+<button class="secondary icon-action" type="button" id="exportExcelButton" onclick="exportExcel()" title="Export Excel" aria-label="Export Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13l3 5m0-5-3 5m6-5v5m0-5 3 5m0-5-3 5" /></svg><span class="btn-label">Export Excel</span></button>
+</div>
 
 </div></header>
 <section class="auth-panel" id="authPanel" hidden>
@@ -1551,19 +1601,40 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 <div class="modal" id="modal"><div class="dialog"><button class="close" onclick="closeModal()">×</button><h3 id="modalTitle">Add a book</h3><form id="bookForm" onsubmit="saveBook(event)"><input type="hidden" id="bookId"><label class="field"><span>BOOK TITLE</span><input id="title" required placeholder="e.g. The Culture Map"></label><label class="field"><span>AUTHOR</span><input id="author" placeholder="Author's name"></label><div class="field"><span>BOOK COVER</span><div class="cover-tools"><button type="button" class="secondary" onclick="lookupBookCovers()">Find cover automatically</button><span id="coverLookupStatus" class="cover-status">Search by title and author, then choose the matching edition.</span></div><div id="coverResults" class="cover-results"></div><label class="field"><span>OR PASTE A COVER IMAGE URL</span><input id="coverUrl" type="url" placeholder="https://..."><div id="coverPreview" class="cover-preview"></div></label></div><div class="field"><span>CATEGORIES (SELECT ALL THAT APPLY)</span><div class="category-options" id="categoryOptions"></div></div><label class="field"><span>TOTAL PAGES (optional)</span><input id="totalPages" type="number" min="1" placeholder="e.g. 280"></label><label class="field"><span>STATUS</span><select id="status"><option value="want">Want to read</option><option value="reading">Currently reading</option><option value="completed">Completed</option></select></label><label class="field"><span>YOUR RATING</span><select id="rating"><option value="">Not rated</option><option value="1">★☆☆☆☆ — 1 star</option><option value="2">★★☆☆☆ — 2 stars</option><option value="3">★★★☆☆ — 3 stars</option><option value="4">★★★★☆ — 4 stars</option><option value="5">★★★★★ — 5 stars</option></select></label><label class="field"><span>CURRENT PAGE</span><input id="currentPage" type="number" min="0" value="0"></label><label class="field"><span>STARTED (optional)</span><input id="startedAt" type="date"></label><label class="field"><span>FINISHED (optional)</span><input id="finishedAt" type="date"></label><div class="field" id="focusRow" hidden><span>CURRENT FOCUS</span><p class="focus-note" id="focusStateText"></p><button type="button" class="secondary" id="focusToggleButton" onclick="toggleFocusFromForm()">Set as focus</button></div><div class="dialog-actions"><button type="button" class="remove-book" id="removeBookButton" onclick="removeBookFromForm()" hidden>Remove book</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button><button class="primary" id="saveBookButton" type="submit">Save book</button></div></form></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-function toggleMobileHeaderActions(){
+function setHeaderMenuOpen(open,returnFocus){
   const actions=document.querySelector('.top-actions');
   const toggle=document.getElementById('mobileActionsToggle');
-  if(!actions||!toggle)return;
-  const expanded=actions.classList.toggle('mobile-actions-expanded');
-  const header=actions.closest('.top');
-  if(header)header.classList.toggle('mobile-actions-expanded',expanded);
-  toggle.setAttribute('aria-expanded',String(expanded));
-  toggle.setAttribute('aria-label',expanded?'Collapse actions':'Expand actions');
-  toggle.title=expanded?'Collapse actions':'Expand actions';
+  const panel=document.getElementById('headerMenuPanel');
+  if(!actions||!toggle||!panel)return;
+  actions.classList.toggle('header-menu-open',open);
+  panel.classList.toggle('open',open);
+  panel.hidden=!open;
+  toggle.setAttribute('aria-expanded',String(open));
+  toggle.setAttribute('aria-label',open?'Collapse menu':'Expand menu');
+  toggle.title=open?'Collapse menu':'Expand menu';
   const path=toggle.querySelector('svg path');
-  if(path)path.setAttribute('d',expanded?'M10 5l7 7-7 7':'M14 5l-7 7 7 7');
+  if(path)path.setAttribute('d',open?'m5 15 7-7 7 7':'m5 9 7 7 7-7');
+  if(open&&typeof setNavMoreOpen==='function')setNavMoreOpen(false,false);
+  if(!open&&returnFocus)toggle.focus();
 }
+function toggleMobileHeaderActions(){
+  const panel=document.getElementById('headerMenuPanel');
+  setHeaderMenuOpen(!(panel&&panel.classList.contains('open')),false);
+}
+document.addEventListener('click',function(e){
+  const panel=document.getElementById('headerMenuPanel');
+  if(panel&&panel.classList.contains('open')){
+    const actions=document.querySelector('.top-actions');
+    if(actions&&!actions.contains(e.target))setHeaderMenuOpen(false,false);
+  }
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){
+    const panel=document.getElementById('headerMenuPanel');
+    if(panel&&panel.classList.contains('open')){e.preventDefault();setHeaderMenuOpen(false,true);}
+  }
+});
+(function(){const panel=document.getElementById('headerMenuPanel');if(panel)panel.addEventListener('click',function(e){if(e.target.closest('button'))setHeaderMenuOpen(false,false);});})();
 </script>
 
 
@@ -1747,7 +1818,7 @@ $('generalNotes').value=localStorage.getItem('readingShelfNotes')||'';
 // --- Auth: status line, account header, sign-in panel ---
 function message(t,isError=false){$('authMessage').textContent=t;$('authMessage').style.color=isError?'#9a3d37':'var(--green)'}
 function handleHeaderAccountAction(){if(currentUser){signOut()}else{openAuthModal()}}
-function setAuthUI(user){currentUser=user;const addBookWarning=$('addBookLoginWarning');if(addBookWarning&&user)addBookWarning.hidden=true;const syncOutLine=$('syncSignedOutLine'),syncLine=$('syncStatusLine');if(syncOutLine)syncOutLine.hidden=!!user;if(syncLine)syncLine.hidden=!user;if(user)renderSyncStatus();$('authSignedOut').hidden=!!user;$('authSignedIn').hidden=!user;$('authPanel').hidden=true;if(authDialogTrap){releaseDialogFocus(authDialogTrap);authDialogTrap=null;}const accountButton=$('headerAccountButton');if(accountButton)accountButton.classList.remove('is-modal-open');const headerEmail=$('headerAccountEmail');const headerStatus=$('headerAccountStatus');if(headerStatus){const label=headerStatus.querySelector('span');if(label)label.textContent=user?'Signed in':'Signed out';else headerStatus.textContent=user?'Signed in':'Signed out';headerStatus.classList.toggle('is-signed-in',!!user)}if(headerEmail){headerEmail.textContent=user?(user.email||'your account'):'';headerEmail.hidden=!user;headerEmail.title=user?(user.email||'your account'):''}const mobileLine=$('mobileAccountLine');if(mobileLine){mobileLine.innerHTML=user?'<span class="mobile-account-check" aria-hidden="true">✓</span> Signed in · '+(user.email||'your account'):'Signed out';mobileLine.classList.toggle('is-signed-in',!!user)}if(accountButton){const signedIn=!!user;accountButton.title=signedIn?'Sign out':'Sign in';accountButton.setAttribute('aria-label',signedIn?'Sign out':'Sign in');accountButton.classList.toggle('is-signed-in',signedIn);accountButton.innerHTML=signedIn?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M4 12h12M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" /></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" /></svg>'}const saveBookButton=$('saveBookButton');if(saveBookButton)saveBookButton.textContent=user?'Save book':'Log in first';if(user){$('signedInEmail').textContent=user.email||'your account';message('Your reading shelf is connected to the cloud.')}else{message('Not signed in. Sign in to sync your books.')}}
+function setAuthUI(user){currentUser=user;const addBookWarning=$('addBookLoginWarning');if(addBookWarning&&user)addBookWarning.hidden=true;const syncOutLine=$('syncSignedOutLine'),syncLine=$('syncStatusLine');if(syncOutLine)syncOutLine.hidden=!!user;if(syncLine)syncLine.hidden=!user;if(user)renderSyncStatus();$('authSignedOut').hidden=!!user;$('authSignedIn').hidden=!user;$('authPanel').hidden=true;if(authDialogTrap){releaseDialogFocus(authDialogTrap);authDialogTrap=null;}const accountButton=$('headerAccountButton');if(accountButton)accountButton.classList.remove('is-modal-open');const headerEmail=$('headerAccountEmail');const headerStatus=$('headerAccountStatus');if(headerStatus){const label=headerStatus.querySelector('span');if(label)label.textContent=user?'Signed in':'Signed out';else headerStatus.textContent=user?'Signed in':'Signed out';headerStatus.classList.toggle('is-signed-in',!!user)}if(headerEmail){headerEmail.textContent=user?(user.email||'your account'):'';headerEmail.hidden=!user;headerEmail.title=user?(user.email||'your account'):''}const mobileLine=$('mobileAccountLine');if(mobileLine){mobileLine.innerHTML=user?'<span class="mobile-account-check" aria-hidden="true">✓</span> Signed in · '+(user.email||'your account'):'Signed out';mobileLine.classList.toggle('is-signed-in',!!user)}if(accountButton){const signedIn=!!user;accountButton.title=signedIn?'Sign out':'Sign in';accountButton.setAttribute('aria-label',signedIn?'Sign out':'Sign in');accountButton.classList.toggle('is-signed-in',signedIn);accountButton.innerHTML=signedIn?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M4 12h12M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" /></svg><span class="btn-label">Sign out</span>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" /></svg><span class="btn-label">Sign in</span>'}const saveBookButton=$('saveBookButton');if(saveBookButton)saveBookButton.textContent=user?'Save book':'Log in first';if(user){$('signedInEmail').textContent=user.email||'your account';message('Your reading shelf is connected to the cloud.')}else{message('Not signed in. Sign in to sync your books.')}}
 // The sign-in lives in a modal overlay, so it takes no space on the page and
 // the shelf is on the first screen. Sign in opens it; Close, tapping the dim
 // area outside the card, or Escape closes it.
