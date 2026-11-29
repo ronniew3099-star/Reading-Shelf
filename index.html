@@ -1249,17 +1249,21 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
    the full width. It is a compact menu sized to its widest
    row and aligned to the right, hanging under the More
    button with its right edge flush with the bar's right
-   edge. It stays an in-flow flex child of the sticky nav,
-   so opening it still pushes page content down by the
-   panel height exactly as before: a zero-height ::after
-   breaker (order 2) forces the panel (order 3) onto its
-   own line now that its flex basis is content-sized rather
-   than 100%, row-gap is zeroed so the closed bar keeps its
-   height, and margin-left:auto plus a negative right
-   margin equal to the bar's right padding + border parks
-   the panel flush right. No separate panel shadow: the
-   panel lives inside the bar, so the bar's own
-   --shadow-soft already outlines the whole expanded bar. */
+   edge.
+   v4 (Ronnie, Nov 29, later still): the dropdown FLOATS.
+   As an in-flow child it made the sticky nav grow, so the
+   bar's deep green filled the full width beside the little
+   menu - green where there are no buttons. The panel is
+   now absolutely positioned against the nav (top:100% of
+   the bar, right edge flush with the bar's right edge),
+   so the green exists only on the bar and on the dropdown
+   itself: the bar keeps its closed height, page content
+   is not pushed down, and the menu overlaps the page like
+   a real dropdown, with the app's --shadow so it reads as
+   floating. A tap anywhere outside the nav closes it
+   (see the document click listener beside setView); the
+   v3 in-flow machinery (the ::after line breaker, the
+   row-gap zeroing, the negative right margins) is gone. */
 .nav-more-panel{display:contents}
 .nav-more-toggle{display:none}
 @media (min-width:641px){
@@ -1271,17 +1275,13 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
   .main-nav .nav-item[data-view="settings"]{order:6}
 }
 @media (max-width:640px){
-  .main-nav{flex-wrap:wrap;row-gap:0}
-  .main-nav::after{content:"";order:2;flex:0 0 100%;height:0}
+  .main-nav{overflow:visible}
   .nav-more-toggle{display:flex;order:1}
   .nav-more-toggle svg circle{fill:currentColor;stroke:none}
-  .nav-more-panel{display:none;order:3;flex:0 0 auto;width:max-content;max-width:100%;margin:6px -13px 0 auto;flex-direction:column;padding-top:6px;border-top:1px solid rgba(247,255,247,.22);border-bottom-left-radius:var(--radius);border-bottom-right-radius:var(--radius);background:var(--green)}
+  .nav-more-panel{display:none;position:absolute;top:calc(100% + 1px);right:-1px;z-index:100;width:max-content;max-width:calc(100vw - 16px);flex-direction:column;background:var(--green);border:1px solid #1e3629;border-top:none;border-bottom-left-radius:var(--radius);border-bottom-right-radius:var(--radius);box-shadow:var(--shadow)}
   .nav-more-panel.open{display:flex}
   .nav-more-panel .nav-item{flex:0 0 auto;width:100%;min-height:48px;flex-direction:row;justify-content:flex-start;padding:10px 12px;gap:10px;text-align:left}
   .nav-more-panel .nav-item + .nav-item{border-top:1px solid rgba(247,255,247,.14)}
-}
-@media (max-width:560px){
-  .nav-more-panel{margin-right:-5px}
 }
 </style>
 </head>
@@ -2060,6 +2060,7 @@ function setNavMoreOpen(open,returnFocus){const panel=$('navMorePanel'),btn=$('n
 function toggleNavMore(){const panel=$('navMorePanel');setNavMoreOpen(!(panel&&panel.classList.contains('open')),false);}
 function syncNavMore(view){const btn=$('navMoreButton');if(btn)btn.classList.toggle('active',view==='insights'||view==='knowledge'||view==='settings');setNavMoreOpen(false,false);}
 (function(){const nav=document.querySelector('.main-nav');if(nav)nav.addEventListener('keydown',function(e){if(e.key==='Escape'){const panel=$('navMorePanel');if(panel&&panel.classList.contains('open')){e.preventDefault();setNavMoreOpen(false,true);}}});})();
+document.addEventListener('click',function(e){const panel=$('navMorePanel');if(panel&&panel.classList.contains('open')){const nav=document.querySelector('.main-nav');if(nav&&!nav.contains(e.target))setNavMoreOpen(false,false);}});
 function goToCurrentCalendarDate(){const now=new Date();calendarMonth=new Date(now.getFullYear(),now.getMonth(),1);renderCalendar();}
 function setCalendarMonthYear(){const month=Number($('calendarMonthSelect').value),year=Number($('calendarYearSelect').value);if(Number.isFinite(month)&&Number.isFinite(year)){calendarMonth=new Date(year,month,1);renderCalendar();}}
 function changeCalendarMonth(delta){calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+delta,1);renderCalendar();}
