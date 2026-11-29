@@ -26,7 +26,7 @@
    order is load-bearing.
    ============================================================ */
 /* ===== 1. Base ===== */
-:root{--bg:#eee7d9;--paper:#F7FFF7;--ink:#30291f;--muted:#6f6353;--green:#294b3b;--green2:#e6ece5;--line:#e3d7c4;--gold:#b18a4e;--burgundy:#7b3f45;--shadow:0 12px 30px rgba(65,48,29,.13),0 2px 7px rgba(65,48,29,.07);--shadow-soft:0 6px 20px rgba(65,48,29,.10);--radius:8px;--pad:18px;--pad-compact:16px;--tile:#e6ece5;--track:#e9e1d3;--sage:#8a9b70;--cream:#F7FFF7;--lvl1:#edf1e8;--lvl2:#dce7d8;--lvl3:#b9cdb5}
+:root{--bg:#eee7d9;--paper:#F7FFF7;--ink:#30291f;--muted:#6f6353;--green:#294b3b;--green2:#e6ece5;--line:#e3d7c4;--gold:#b18a4e;--burgundy:#7b3f45;--shadow:0 12px 30px rgba(65,48,29,.13),0 2px 7px rgba(65,48,29,.07);--shadow-soft:0 6px 20px rgba(65,48,29,.10);--radius:8px;--pad:18px;--pad-compact:16px;--tile:#e6ece5;--track:#ffffff;--sage:#8a9b70;--cream:#F7FFF7;--lvl1:#edf1e8;--lvl2:#dce7d8;--lvl3:#b9cdb5}
 /* Group 6 visual system: cards use var(--radius) + var(--pad) (compact cards var(--pad-compact), inner tiles 12px); display type Georgia, UI text Arial 12-13px, small labels 12px. */
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:#e9e1d1;color:var(--ink);font-family:Georgia,'Times New Roman',serif}
@@ -294,7 +294,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .plan-panel{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
 .plan-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
 .plan-stat{background:var(--tile);border:1px solid var(--line);border-radius:7px;padding:12px}.plan-stat small{display:block;font:11px Arial;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}.plan-stat strong{display:block;font:23px Georgia,serif;color:var(--green);margin-top:6px}
-.plan-progress{height:9px;background:#e9e1d3;border-radius:8px;overflow:hidden;margin:10px 0}.plan-progress span{display:block;height:100%;background:linear-gradient(90deg,var(--green),#8a9b70)}
+.plan-progress{height:9px;background:#ffffff;border-radius:8px;overflow:hidden;margin:10px 0}.plan-progress span{display:block;height:100%;background:linear-gradient(90deg,var(--green),#8a9b70)}
 .plan-today{background:#edf1e8;border:1px solid #cbd8c4;border-radius:7px;padding:15px;font:13px/1.6 Arial;color:var(--ink);margin:14px 0}.plan-today strong{color:var(--green)}
 .plan-settings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}.plan-settings label{display:flex;flex-direction:column;gap:6px;font:11px Arial;color:var(--muted)}
 .plan-book-list{display:grid;gap:9px}.plan-book{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:7px;background:#F7FFF7}.plan-book h4{font:normal 16px Georgia,serif;margin:0 0 5px;color:var(--green)}.plan-book p{font:11px/1.5 Arial;color:var(--muted);margin:0}.plan-book-actions .plan-icon-button{width:38px;min-width:38px;height:38px;padding:8px;display:inline-flex;align-items:center;justify-content:center}
