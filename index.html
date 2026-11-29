@@ -1105,6 +1105,31 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .quick-progress button{padding:7px 3px;font-size:10.5px}
 .quick-progress .quick-step{min-width:21px}
 }
+
+/* ===== 7. Readability chips: a backing for text on the photo ===== */
+/* Text that sits between panels, directly on the coffee-shop photo,
+   gets a small semi-transparent cream chip that hugs the words, so
+   it stays readable without hiding the shelves (Ronnie's spec:
+   chip sized to the words, slightly transparent). Text colour,
+   size, and wording are unchanged; the muted colour itself is
+   unchanged too (darkening it is a Phase 6 Group 3 item). Measured
+   against the real photo: muted text was 1.4-2.1:1 directly on the
+   photo; on the chip it is ~3.5:1 over the darkest patch and
+   ~3.8:1 over a typical patch (its ceiling on solid paper is
+   4.2:1); headings on the chip reach ~11:1. The .on-photo class is
+   the reusable form of the same treatment. */
+.on-photo,
+.app-view>.section-head h3,.app-view>.section-head>span,
+.analytics-section>.section-head h3,
+.notes>.section-head h3,.notes>.section-head>span,
+.also-reading>h4,.category-filter>span,
+.library-books-heading h3,.library-books-heading .library-range,
+#books>.empty,#categoryOverview>.empty,.footer{
+  background:rgba(255,250,240,.88);border-radius:6px;padding:2px 8px;text-shadow:none}
+.also-reading>h4,#books>.empty,#categoryOverview>.empty{width:fit-content;max-width:100%}
+#books>.empty,#categoryOverview>.empty{justify-self:start}
+.analytics-section>.section-head{flex-wrap:wrap}
+.footer{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
 </style>
 </head>
 <body>
@@ -1195,7 +1220,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   <section class="history-panel"><div class="section-head" style="margin:0 0 8px"><h3>Trends</h3><span>In plain words</span></div><div id="trendsBody"></div></section>
 
   <section class="analytics-section">
-    <div class="section-head"><h3>Reading at a glance</h3><label class="insights-year-label">Viewing year <select id="insightsYearSelect" aria-label="Choose the year to view" onchange="setInsightsYear(this.value)"></select></label></div>
+    <div class="section-head"><h3>Reading at a glance</h3><label class="insights-year-label"><span class="on-photo">Viewing year</span> <select id="insightsYearSelect" aria-label="Choose the year to view" onchange="setInsightsYear(this.value)"></select></label></div>
     <div class="analytics-grid">
       <div class="analytics-card"><small id="monthPagesLabel">Pages this month</small><strong id="monthPages">0</strong><span id="monthPagesHint">Current month</span></div>
       <div class="analytics-card"><small id="yearPagesLabel">Pages this year</small><strong id="yearPages">0</strong><span id="yearPagesHint">Calendar year</span></div>
