@@ -26,7 +26,7 @@
    order is load-bearing.
    ============================================================ */
 /* ===== 1. Base ===== */
-:root{--bg:#eee7d9;--paper:#F7FFF7;--ink:#30291f;--muted:#6f6353;--green:#294b3b;--green2:#e6ece5;--line:#e3d7c4;--gold:#b18a4e;--burgundy:#7b3f45;--shadow:0 12px 30px rgba(65,48,29,.13),0 2px 7px rgba(65,48,29,.07);--shadow-soft:0 6px 20px rgba(65,48,29,.10);--radius:8px;--pad:18px;--pad-compact:16px;--tile:#f3ecdf;--track:#e9e1d3;--sage:#8a9b70;--cream:#F7FFF7;--lvl1:#edf1e8;--lvl2:#dce7d8;--lvl3:#b9cdb5}
+:root{--bg:#eee7d9;--paper:#F7FFF7;--ink:#30291f;--muted:#6f6353;--green:#294b3b;--green2:#e6ece5;--line:#e3d7c4;--gold:#b18a4e;--burgundy:#7b3f45;--shadow:0 12px 30px rgba(65,48,29,.13),0 2px 7px rgba(65,48,29,.07);--shadow-soft:0 6px 20px rgba(65,48,29,.10);--radius:8px;--pad:18px;--pad-compact:16px;--tile:#e6ece5;--track:#e9e1d3;--sage:#8a9b70;--cream:#F7FFF7;--lvl1:#edf1e8;--lvl2:#dce7d8;--lvl3:#b9cdb5}
 /* Group 6 visual system: cards use var(--radius) + var(--pad) (compact cards var(--pad-compact), inner tiles 12px); display type Georgia, UI text Arial 12-13px, small labels 12px. */
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:#e9e1d1;color:var(--ink);font-family:Georgia,'Times New Roman',serif}
@@ -330,14 +330,14 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .plan-calendar-day.selected .day-pages{color:#fff}
 .plan-assignment-group{margin:13px 0}
 .plan-assignment-group h4{font:normal 16px Georgia,serif;color:var(--green);margin:0 0 8px}
-.plan-assignment{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 11px;margin:7px 0;background:#f7f1e6;border:1px solid var(--line);border-radius:6px}
+.plan-assignment{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 11px;margin:7px 0;background:#e6ece5;border:1px solid var(--line);border-radius:6px}
 .plan-assignment strong{display:block;font:13px Arial;color:var(--ink)}
 .plan-assignment small{display:block;font:11px Arial;color:var(--muted);margin-top:4px}
 .plan-assignment-actions{display:flex;gap:5px;flex-wrap:wrap}
 .plan-assignment-actions button{border:0;border-radius:5px;padding:7px 9px;font:11px Arial;background:var(--green2);color:var(--green)}
 .plan-assignment-actions button:disabled{opacity:.45;cursor:not-allowed}
-.plan-day-summary{font:12px/1.55 Arial;color:var(--muted);background:#f3ecdf;padding:10px 12px;border-radius:6px;margin:10px 0}
-.plan-catchup{border:1px solid #d8c59f;background:#faf3e3;color:#59482e;border-radius:6px;padding:11px 12px;font:12px/1.5 Arial;margin:12px 0}
+.plan-day-summary{font:12px/1.55 Arial;color:var(--muted);background:#e6ece5;padding:10px 12px;border-radius:6px;margin:10px 0}
+.plan-catchup{border:1px solid #d8c59f;background:#e6ece5;color:#59482e;border-radius:6px;padding:11px 12px;font:12px/1.5 Arial;margin:12px 0}
 .plan-catchup strong{color:#6d4f20}
 .plan-empty-small{font:12px/1.5 Arial;color:var(--muted);padding:8px 0}
 @media(max-width:560px){.plan-assignment{align-items:flex-start;flex-direction:column}.plan-day-head{align-items:flex-start}.plan-calendar-day{min-height:48px}}
@@ -1341,7 +1341,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
     <section class="analytics-panel">
       <h4>Annual reading target</h4>
       <div class="analytics-note" id="annualYearNote" hidden style="margin:0 0 10px"></div>
-      <div class="analytics-card" style="box-shadow:none;padding:12px;background:#f3ecdf">
+      <div class="analytics-card" style="box-shadow:none;padding:12px;background:#e6ece5">
         <small>Books completed this year</small>
         <strong id="annualProgress">0 / 12</strong>
         <span id="annualProgressHint">Set a goal for the year</span>
