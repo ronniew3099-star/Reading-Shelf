@@ -8,10 +8,26 @@
 <link rel="apple-touch-icon" href="./icon-512.png">
 <title>The Reading Shelf 3.0 · Stage 3.5</title>
 <style>
+/* ============================================================
+   READING SHELF STYLESHEET - SECTION MAP (Phase 6, Group 1)
+   1. Base - design tokens, reset, app shell.
+   2. Core - header, home, library, dialogs, insights, in the
+      original component order. Later sections add rules for
+      these same components, so one component's full styling is
+      its core rules plus its feature blocks below.
+   3. Knowledge - the knowledge workspace.
+   4. Reading Plans - plan menus, setup, calendars, daily plan.
+   5. Feature additions - blocks added by Phases 1-5, kept in
+      the order they landed, each under its own heading comment.
+   Rules are never reordered across sections: in CSS, source
+   order is load-bearing.
+   ============================================================ */
+/* ===== 1. Base ===== */
 :root{--bg:#eee7d9;--paper:#fffaf0;--ink:#30291f;--muted:#827766;--green:#294b3b;--green2:#e6ece5;--line:#e3d7c4;--gold:#b18a4e;--burgundy:#7b3f45;--shadow:0 9px 28px rgba(65,48,29,.09);--radius:8px;--pad:18px;--pad-compact:16px;--tile:#f3ecdf;--track:#e9e1d3;--sage:#8a9b70;--cream:#fbf6eb;--lvl1:#edf1e8;--lvl2:#dce7d8;--lvl3:#b9cdb5}
 /* Group 6 visual system: cards use var(--radius) + var(--pad) (compact cards var(--pad-compact), inner tiles 12px); display type Georgia, UI text Arial 12-13px, small labels 12px. */
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:#d9d3c8 url('reading-shelf-modern-library-background.jpg') center center / cover fixed no-repeat;color:var(--ink);font-family:Georgia,'Times New Roman',serif}
+/* ===== 2. Core: header, home, library, dialogs, insights ===== */
 .app{position:relative;background:rgba(248,242,230,.91);backdrop-filter:blur(3px);border-left:1px solid rgba(255,255,255,.35);border-right:1px solid rgba(255,255,255,.35);min-height:100vh} .top,.section-head{ text-shadow:0 1px 10px rgba(255,250,240,.55)}button,input,select,textarea{font:inherit}button{cursor:pointer}.app{max-width:1120px;margin:auto;padding:28px 22px 60px}.top{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:18px;margin-bottom:34px}.top-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex:0 0 auto}.top-actions .icon-action{width:42px;height:42px;min-width:42px;padding:0;display:inline-grid;place-items:center;border-radius:8px;transition:background .15s ease,transform .15s ease,box-shadow .15s ease}.top-actions .icon-action:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(41,75,59,.16)}.top-actions .icon-action:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.top-actions .icon-action svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.brand{display:flex;align-items:center;gap:12px}.logo{width:45px;height:45px;border-radius:7px;background:linear-gradient(145deg,#355b46,#203d30);color:#fff;display:grid;place-items:center;font-size:23px;box-shadow:inset 0 0 0 1px #ffffff30,0 4px 10px #30291f22}.brand h1{font-size:22px;margin:0;letter-spacing:.2px}.brand small{display:block;color:var(--muted);font:12px Arial;margin-top:3px}.top button,.primary,.secondary{border:0;border-radius:7px;padding:11px 16px;font:600 13px Arial}.primary{background:var(--green);color:white;box-shadow:0 4px 10px #294b3b26}.secondary{background:var(--green2);color:var(--green)}.hero{background:linear-gradient(115deg,#203d30,#355b46 60%,#64765a);color:#fff;border-radius:10px;padding:15px 22px;margin-bottom:18px;box-shadow:0 8px 20px rgba(44,54,37,.18);position:relative;overflow:hidden;border:1px solid #a58b5b}.hero:before{content:"";position:absolute;inset:6px;border:1px solid #d9c18c55;border-radius:5px;pointer-events:none}.hero h2{font-size:21px;font-weight:normal;margin:0;position:relative;z-index:1}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin:18px 0 28px}.stat,.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad);box-shadow:var(--shadow)}.stat small{font:12px Arial;text-transform:uppercase;letter-spacing:1.1px;color:var(--muted)}.stat strong{display:block;font-size:28px;margin-top:8px;font-weight:normal;color:var(--green)}.section-head{display:flex;justify-content:space-between;align-items:center;margin:28px 0 13px;gap:12px}.section-head h3{font-size:21px;font-weight:normal;margin:0}.section-head span{font:12px Arial;color:var(--muted)}.currently{display:grid;grid-template-columns:1fr 250px;gap:18px}.reading-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad);display:flex;gap:18px;align-items:center;box-shadow:var(--shadow)}.cover{width:76px;height:105px;flex-shrink:0;border-radius:3px;background:linear-gradient(145deg,#d8c39b,#a98a5b);color:#3f3323;display:grid;place-items:center;text-align:center;padding:8px;font-size:12px;box-shadow:4px 4px 0 #c4b18e,6px 6px 0 #8c7654;overflow:hidden;border:1px solid #8d744f}.cover img{width:100%;height:100%;object-fit:cover;display:block}.cover.has-image{padding:0;background:#e8dfcf}.cover-placeholder{font-size:inherit;line-height:1.25;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.cover-placeholder small{display:block;font:10px Arial;opacity:.7;margin-top:5px}.reading-info{flex:1;min-width:0}.reading-info h4{font-size:19px;font-weight:normal;margin:0 0 5px}.reading-info p{font:12px Arial;color:var(--muted);margin:0 0 14px}.progress{height:7px;background:var(--track);border-radius:3px;overflow:hidden}.progress div{height:100%;background:linear-gradient(90deg,var(--green),var(--sage));border-radius:3px}.progress-meta{display:flex;justify-content:space-between;font:11px Arial;color:var(--muted);margin-top:7px}.empty{color:var(--muted);font:13px/1.5 Arial}.goal{background:linear-gradient(145deg,#e8e5d7,#f5ecda);border:1px solid #d9cfb9;border-radius:8px;padding:19px}.goal h4{font-size:17px;font-weight:normal;margin:0 0 8px;color:var(--green)}.goal p{font:12px/1.5 Arial;color:var(--muted);margin:0 0 13px}.goal input{width:75px;padding:8px;border:1px solid var(--line);border-radius:6px;background:white}.goal label{font:12px Arial;color:var(--muted)}.also-reading{margin-top:18px}.also-reading h4{font-size:16px;font-weight:normal;margin:0 0 10px;color:var(--green)}.also-reading-list{display:grid;gap:10px}.also-reading-item{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;display:flex;gap:14px;align-items:center;box-shadow:var(--shadow)}.also-reading-item .cover{width:40px;height:56px;font-size:9px;box-shadow:3px 3px 0 #c4b18e,4px 4px 0 #8c7654}.also-reading-item .reading-info h4{font-size:15px}.also-reading-item .reading-info p{margin:0 0 6px}.focus-note{font:12px/1.5 Arial;color:var(--muted);margin:0 0 8px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}.tab{border:1px solid var(--line);background:var(--cream);color:var(--muted);border-radius:4px;padding:8px 13px;font:12px Arial}.tab.active{background:var(--green);color:white;border-color:var(--green)}.books{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;align-items:start;gap:13px}.book{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad-compact);display:flex;align-items:flex-start;gap:13px;min-width:0;height:fit-content;align-self:start;box-shadow:var(--shadow)}.book .cover{width:55px;height:78px;font-size:10px}.book h4{font-size:15px;font-weight:normal;margin:2px 0 5px}.book p{font:11px Arial;color:var(--muted);margin:0 0 9px}.book-actions{display:flex;gap:6px;flex-wrap:wrap}.rating-display{display:flex;align-items:center;gap:5px;margin:0 0 8px;font:12px Arial;color:var(--muted)}.rating-stars{color:var(--gold);letter-spacing:1px;font-size:15px}.rating-empty{color:#b9ad99}.book-title-button{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;display:inline}.book-title-button:hover{text-decoration:underline}.book-title-button:focus-visible,.cover-button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.cover-button{background:none;border:0;padding:0;flex-shrink:0}.book-details-panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad);box-shadow:var(--shadow)}.book-details-main{display:flex;gap:18px;align-items:flex-start}.book-details-main .cover{width:110px;height:154px;font-size:14px}.book-details-info{flex:1;min-width:0}.book-details-info h3{font-size:22px;font-weight:normal;margin:0 0 6px}.book-details-info h3:focus{outline:none}.book-details-info p{font:12px Arial;color:var(--muted);margin:0 0 9px}.book-details-section{margin-top:22px}.book-details-section h4{font-size:17px;font-weight:normal;margin:0 0 10px;color:var(--green)}.book-details-section p{font:12px/1.5 Arial;color:var(--muted);margin:0 0 9px}.session-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font:12px Arial;color:var(--muted)}.session-row strong{color:var(--ink);font-weight:600}.back-row{margin:0 0 16px}@media(max-width:600px){.book-details-main{flex-direction:column}}
 .history-panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad);box-shadow:var(--shadow);margin:24px 0}
 .history-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 18px}
@@ -147,6 +163,7 @@ body{margin:0;min-height:100vh;background:#d9d3c8 url('reading-shelf-modern-libr
 @media(max-width:520px){.month-bars{gap:3px;height:150px}.month-column .bar-wrap{height:110px}.month-column small{font-size:9px}.category-stat-row{grid-template-columns:minmax(80px,1fr) 1.5fr auto}}
 
 
+/* ===== 3. Knowledge ===== */
 /* Stage 3 — Knowledge workspace */
 .knowledge-intro{background:linear-gradient(120deg,#203d30,#355b46 65%,#64765a);color:#fff;border:1px solid #a58b5b;border-radius:9px;padding:22px 24px;margin:14px 0 20px}
 .knowledge-intro h3{font:normal 24px Georgia,serif;margin:0 0 7px}
@@ -208,12 +225,12 @@ body{margin:0;min-height:100vh;background:#d9d3c8 url('reading-shelf-modern-libr
 
 
 /* Stage 3.3: keep every book cover visible, including in-progress books */
-.book{align-items:flex-start}
 .book>.cover{display:grid;flex:0 0 55px;width:55px;height:78px;min-width:55px;min-height:78px;visibility:visible;opacity:1}
 .book>.cover img{width:100%;height:100%;object-fit:cover}
 .book-details{display:block}
 
 .default-plan-star{color:#b58a2a;font-size:12px;margin-left:3px}
+/* ===== 4. Reading Plans ===== */
 /* Reading Plan usability refinements */
 .selected-plan-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:var(--soft,#f2f5ef)}
 .selected-plan-banner>div{display:grid;gap:3px;min-width:0}
@@ -367,6 +384,7 @@ body{margin:0;min-height:100vh;background:#d9d3c8 url('reading-shelf-modern-libr
 .undo-toast[hidden]{display:none}
 .undo-toast button{border:0;background:#fff;color:#203d30;border-radius:5px;padding:6px 10px;font:600 12px Arial;cursor:pointer}
 
+/* ===== 5. Feature additions (Phases 1-5), in the order they were added ===== */
 /* Responsive navigation: compact labels on tablets, icon-only on phones */
 @media (max-width: 760px) {
   .main-nav { gap: 5px; padding: 5px; }
@@ -502,11 +520,7 @@ body{margin:0;min-height:100vh;background:#d9d3c8 url('reading-shelf-modern-libr
   .plan-toolbar button{min-width:0;width:100%;padding:8px 4px;font-size:10px;line-height:1.2;white-space:normal}
 }
 @media(max-width:390px){
-  .plan-books-heading{gap:5px}
-  .plan-books-heading h3{font-size:15px}
-  .plan-books-heading>span{font-size:10px}
   .plan-books-heading .plan-pagination-controls button{padding:5px 5px}
-  .plan-books-heading .plan-pagination-controls span{font-size:9px}
 }
 
 /* Header account state and add-book action colors */
@@ -514,7 +528,6 @@ body{margin:0;min-height:100vh;background:#d9d3c8 url('reading-shelf-modern-libr
   display:inline-block;color:var(--muted);font:600 12px Arial,sans-serif;
   white-space:nowrap;padding:0 2px;vertical-align:middle;
 }
-.header-account-status.is-signed-in{color:var(--green)}
 .add-book-login-warning{color:#b42318;font-size:12px;font-weight:700;white-space:nowrap;line-height:1.3}
 .add-book-login-warning[hidden]{display:none}
 
@@ -547,7 +560,6 @@ body{margin:0;min-height:100vh;background:#d9d3c8 url('reading-shelf-modern-libr
 
 /* Compact header behavior for 375px mobile screens only */
 .mobile-action-head{display:contents}
-.mobile-actions-toggle{display:none}
 @media(max-width:375px){
   .top{align-items:flex-start;gap:8px;margin-bottom:26px}
   .brand{align-items:center;gap:8px;min-width:0;flex:1 1 auto}
@@ -631,11 +643,7 @@ body{margin:0;min-height:100vh;background:#d9d3c8 url('reading-shelf-modern-libr
  .top-actions{width:auto;max-width:none;flex:0 0 auto;display:flex;flex-direction:row;align-items:center;gap:5px}
  .mobile-action-head{display:flex;align-items:center;gap:5px;min-height:36px}
  .header-account-status{display:none!important}
- #headerAccountButton,#refreshCloudButton{display:inline-grid!important;width:34px;height:34px;min-width:34px}
- .mobile-actions-toggle{display:inline-grid!important;width:34px!important;height:34px!important;min-width:34px!important}
- .top-actions #exportExcelButton,.top-actions #addBookHeaderButton{display:none;width:34px;height:34px;min-width:34px;padding:0}
  .top-actions.mobile-actions-expanded #exportExcelButton,.top-actions.mobile-actions-expanded #addBookHeaderButton{display:inline-grid}
- .top-actions.mobile-actions-expanded{flex-wrap:wrap}
  .brand h1{font-size:16px;white-space:nowrap}
  .brand small{display:none}
  #categoryOverview{max-height:410px;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:2px 3px 8px}
@@ -737,10 +745,7 @@ body{margin:0;min-height:100vh;background:#d9d3c8 url('reading-shelf-modern-libr
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-auto-rows: max-content;
   }
-}
 
-
-@media (min-width: 761px) {
   .library-books-heading {
     display:flex;
     align-items:center;
@@ -768,11 +773,8 @@ body{margin:0;min-height:100vh;background:#d9d3c8 url('reading-shelf-modern-libr
   #mobileActionsToggle {
     display: inline-grid !important;
   }
-}
 
-
-/* On mobile, free header space for the expanded action icons. */
-@media (max-width: 640px) {
+  /* On mobile, free header space for the expanded action icons. */
   .top:has(.top-actions.mobile-actions-expanded) .brand h1 {
     display: none;
   }
@@ -1322,6 +1324,7 @@ document.addEventListener('click',function(event){
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
+// --- Setup: Supabase client, app state, storage and session helpers ---
 const SUPABASE_URL='https://vanuwjequjzvwdofcuyx.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_SQmckVEfTJy0Qt5EG_HhKg_b96WV8Xp';
 // Keep each browser/device signed in until the user explicitly signs out
@@ -1480,6 +1483,7 @@ if($('settingsGoalInput'))$('settingsGoalInput').value=goal;
 if($('annualBookGoal'))$('annualBookGoal').value=annualBookGoal;
 renderCategoryOptions();
 $('generalNotes').value=localStorage.getItem('readingShelfNotes')||'';
+// --- Auth: status line, account header, sign-in panel ---
 function message(t,isError=false){$('authMessage').textContent=t;$('authMessage').style.color=isError?'#9a3d37':'var(--green)'}
 function handleHeaderAccountAction(){if(currentUser){signOut()}else{openAuthModal()}}
 function setAuthUI(user){currentUser=user;const addBookWarning=$('addBookLoginWarning');if(addBookWarning&&user)addBookWarning.hidden=true;$('syncFooter').style.display=user?'none':'';$('authSignedOut').hidden=!!user;$('authSignedIn').hidden=!user;$('authPanel').hidden=true;const accountButton=$('headerAccountButton');if(accountButton)accountButton.classList.remove('is-modal-open');const headerEmail=$('headerAccountEmail');const headerStatus=$('headerAccountStatus');if(headerStatus){const label=headerStatus.querySelector('span');if(label)label.textContent=user?'Signed in':'Signed out';else headerStatus.textContent=user?'Signed in':'Signed out';headerStatus.classList.toggle('is-signed-in',!!user)}if(headerEmail){headerEmail.textContent=user?(user.email||'your account'):'';headerEmail.hidden=!user;headerEmail.title=user?(user.email||'your account'):''}if(accountButton){const signedIn=!!user;accountButton.title=signedIn?'Sign out':'Sign in';accountButton.setAttribute('aria-label',signedIn?'Sign out':'Sign in');accountButton.classList.toggle('is-signed-in',signedIn);accountButton.innerHTML=signedIn?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M4 12h12M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" /></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" /></svg>'}const saveBookButton=$('saveBookButton');if(saveBookButton)saveBookButton.textContent=user?'Save book':'Log in first';if(user){$('signedInEmail').textContent=user.email||'your account';message('Your reading shelf is connected to the cloud.')}else{message('Not signed in. Sign in to sync your books.')}}
@@ -1635,6 +1639,7 @@ async function lookupBookCovers(){
  }catch(err){$('coverLookupStatus').textContent=err.message+' You can paste a cover image URL below.'}
 }
 
+// --- Data & sync: cloud refresh, load, save ---
 async function refreshCloudData(){
  const button=$('refreshCloudButton');
  if(!currentUser){message('Sign in to refresh your cloud shelf.',true);return;}
@@ -1749,6 +1754,7 @@ async function saveGoal(){
  message(currentUser?'Daily goal saved to your cloud shelf.':'Daily goal saved on this device.');
 }
 async function saveGoalFromSettings(){ $('goalInput').value=$('settingsGoalInput').value; await saveGoal(); }
+// --- Views and Insights: view switching, calendar, streaks, analytics ---
 function setView(view,button){activeView=view;document.querySelectorAll('.app-view').forEach(el=>el.hidden=true);const target=$(view+'View');if(target)target.hidden=false;document.querySelectorAll('.nav-item').forEach(el=>{const isActive=el.dataset.view===view;el.classList.toggle('active',isActive);if(isActive)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});if(view==='home'){render();renderReadingPlans()}else if(view==='library')render();else if(view==='insights')renderInsights();else if(view==='knowledge'){renderKnowledge();renderKnowledgeSearch()}else if(view==='plans')renderReadingPlans();window.scrollTo({top:0,behavior:'smooth'});}
 function goToCurrentCalendarDate(){const now=new Date();calendarMonth=new Date(now.getFullYear(),now.getMonth(),1);renderCalendar();}
 function setCalendarMonthYear(){const month=Number($('calendarMonthSelect').value),year=Number($('calendarYearSelect').value);if(Number.isFinite(month)&&Number.isFinite(year)){calendarMonth=new Date(year,month,1);renderCalendar();}}
@@ -1949,6 +1955,7 @@ function ratingHTML(rating,bookId){const n=Number(rating)||0;return `<div class=
 async function setBookRating(bookId,rating){const book=books.find(item=>String(item.id)===String(bookId));if(!book)return;const next=Number(book.rating)===Number(rating)?null:Number(rating);book.rating=next;await persist();message(next?`Rated "${book.title}" ${next} out of 5 stars.`:`Cleared the rating for "${book.title}".`)}
 async function clearBookRating(bookId){const book=books.find(item=>String(item.id)===String(bookId));if(!book)return;book.rating=null;await persist();message(`Cleared the rating for "${book.title}".`)}
 
+// --- Knowledge: notes, quotes, search ---
 function knowledgeFor(bookId){return bookKnowledge[String(bookId)]||{summary:'',keyConcepts:'',takeaways:'',applications:'',reflectionQuestions:''};}
 function selectKnowledgeBook(id){if(knowledgeSaveTimer){clearTimeout(knowledgeSaveTimer);saveBookKnowledge(false);}selectedKnowledgeBook=String(id||'');$('knowledgeBookSelect').value=selectedKnowledgeBook;renderKnowledge();}
 function knowledgeHasContent(bookId){const k=knowledgeFor(bookId);return !!(k.summary||k.keyConcepts||k.takeaways||k.applications||k.reflectionQuestions)||knowledgeQuotes.some(q=>String(q.bookId)===String(bookId));}
@@ -2108,6 +2115,7 @@ function openKnowledgeMatch(bookId,kind,target){
 }
 function viewSelectedBookDetails(){if(selectedKnowledgeBook)openBookDetails(selectedKnowledgeBook);}
 
+// --- Library: history, book cards, details page, filters, main render ---
 function renderReadingHistory(){
  const recent=readingSessions.slice().sort((a,b)=>(b.sessionDate||'').localeCompare(a.sessionDate||'')||(b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,6);
  $('historyList').innerHTML=recent.length?recent.map(s=>`<div class="history-entry"><span><strong>${esc(s.bookTitle||books.find(b=>b.id===s.bookId)?.title||'Book')}</strong><br><span style="color:var(--muted)">${esc(s.sessionDate||'')}</span></span><span>Pages ${Number(s.startPage)||0}–${Number(s.endPage)||0} · <strong>+${Number(s.pagesRead)||0}</strong></span></div>`).join(''):'<div class="history-empty">No reading sessions yet. Update a book page to record your first session.</div>';
@@ -2398,6 +2406,7 @@ async function exportExcel(){
 
 
 // Stage 3.4 — Reading Plans. This feature uses only the two plan tables already created.
+// --- Reading Plans: plan data, cascade menus, daily plan, plan calendar ---
 function planLocalSave(){
  localStorage.setItem('readingShelfPlansV1',JSON.stringify(readingPlans));
  localStorage.setItem('readingShelfPlanBooksV1',JSON.stringify(readingPlanBooks));
@@ -2979,6 +2988,7 @@ async function removePlanBook(id){
 async function markPlanCompleted(){const plan=activeReadingPlan();if(!plan)return;if(!(await askConfirm('Mark plan completed?','Mark this reading plan as completed? Your books will not change.','Mark completed')))return;if(currentUser&&plansCloudReady&&planIsUuid(plan.id)){const {error}=await db.from('reading_plans').update({status:'completed'}).eq('id',plan.id).eq('user_id',currentUser.id);if(error){message('Could not update plan: '+error.message,true);return;}}plan.status='completed';planLocalSave();renderReadingPlans();message('Plan marked completed.');}
 async function deleteReadingPlan(){const plan=activeReadingPlan();if(!plan)return;if(!(await askConfirm('Delete this plan?','Delete this reading plan and its assignments? Your books and reading history will remain.','Delete')))return;if(currentUser&&plansCloudReady&&planIsUuid(plan.id)){const {error}=await db.from('reading_plans').delete().eq('id',plan.id).eq('user_id',currentUser.id);if(error){message('Could not delete plan: '+error.message,true);return;}}readingPlans=readingPlans.filter(p=>String(p.id)!==String(plan.id));readingPlanBooks=readingPlanBooks.filter(i=>String(i.plan_id)!==String(plan.id));selectedReadingPlanId='';delete planBookCountCache[String(plan.id)];loadedPlanBookIds.delete(String(plan.id));planLocalSave();renderReadingPlans();message('Reading plan deleted. Your bookshelf was not changed.');}
 
+// --- Init: exported handlers, startup, service worker ---
 // Keep existing inline HTML button handlers working.
 Object.assign(window,{openAdd,closeModal,saveBook,openBookDetails,closeBookDetails,openBookInKnowledge,lookupBookCovers,forgotPassword,setLibrarySearch,undoRemoveBook,saveGoal,saveGoalFromSettings,setView,setInsightsYear,changeCalendarMonth,saveAnnualGoal,editBook,startBook,setFocusBook,toggleFocusFromForm,removeBook,removeBookFromForm,selectStatusFilter,selectAllStatuses,exportExcel,quickSaveProgress,quickAddProgress,quickStepProgress,logPastReadingSession,editReadingSession,renderKnowledge,selectKnowledgeBook,renderKnowledgeSearch,openKnowledgeMatch,viewSelectedBookDetails,saveBookKnowledge,addKnowledgeQuote,editKnowledgeQuote,addDetailsQuote,deleteKnowledgeQuote,createPlanFromUnread,createEmptyReadingPlan,selectReadingPlan,addBooksToPlan,renderPlanSetupPanel,setPlanSetupSelection,submitPlanSetup,planSetupContinue,planSetupBack,selectPlanFromCascade,renderPlanCascadeMenus,closeReadingPlanMenus,setDefaultReadingPlan,saveReadingPlanSettings,configurePlanBook,advancePlanChapters,movePlanBook,makePlanBookCurrent,removePlanBook,markPlanCompleted,deleteReadingPlan,renderReadingPlans,selectPlanDay,changePlanCalendarMonth,completePlanAssignment,unablePlanAssignment});
 async function init(){
