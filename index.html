@@ -1419,6 +1419,26 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 @media (max-width:640px){
   .top .top-actions #addBookHeaderButton{display:none!important}
 }
+/* ===== 15. Tablet header: let the actions wrap instead of overflowing (Nov 29) ===== */
+/* Pre-existing bug found during the dialog fix: at tablet widths
+   the page scrolled sideways. The actions box (status, email and
+   the four labelled pills) is 709px at its natural width, and as
+   a flex item of .top it had flex:0 0 auto - flex-shrink:0 - so
+   it always took that full width even when the header row did
+   not have room: the brand squeezed to its ~137px minimum and
+   below a ~693px header the actions jutted past the right edge
+   (at 768px they ran out to x=893, pushing Add book off-screen).
+   Its own flex-wrap:wrap never engaged, because wrapping only
+   happens when the box itself is narrower than its contents.
+   Fix, tablet range only: let the actions box shrink (flex:1 1
+   auto, min-width:0). The pills then wrap onto a second line,
+   still right-aligned by the existing justify-content:flex-end,
+   and the brand keeps a workable width. Desktop widths above
+   1024px keep the single row exactly as before, and the phone
+   header (<=640px) is untouched. No z-index changes. */
+@media (min-width:641px) and (max-width:1024px){
+  .top-actions{flex:1 1 auto;min-width:0}
+}
 </style>
 </head>
 <body>
