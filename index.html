@@ -1406,6 +1406,19 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
   .top .top-actions #addBookHeaderButton{height:36px;min-height:36px}
   .top .top-actions #mobileActionsToggle{height:36px!important;min-height:36px!important}
 }
+/* ===== 14. Add book only inside the Menu dropdown on phones (Ronnie, Nov 29) ===== */
+/* Ronnie: the standalone Add book button sitting on top of the
+   Menu toggle goes away - on phones Add book lives only as the
+   third row of the Menu dropdown (#addBookMenuButton, wired to
+   the same openAdd() handler). The button element is shared
+   with desktop, where it stays visible as a pill, so on phones
+   it is hidden with CSS rather than removed from the markup.
+   The actions column then holds just the Menu toggle (36px),
+   and the dropdown panel still hangs 6px below the actions
+   box, directly under the toggle. */
+@media (max-width:640px){
+  .top .top-actions #addBookHeaderButton{display:none!important}
+}
 </style>
 </head>
 <body>
