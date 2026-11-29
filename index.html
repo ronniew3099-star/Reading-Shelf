@@ -1186,6 +1186,47 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .app-view .quick-progress button:active,.app-view .category-filter button:active,
 .app-view .library-pagination button:active,.app-view .plan-assignment-actions button:active,
 .dialog .primary:active,.dialog .secondary:active,.footer .mini:active{background:#587258;color:#F7FFF7}
+
+/* ===== 11. Library UX Group 2: compact nav, header rebalance ===== */
+/* Phone nav: a single row of six (icon over label) instead of
+   the 3x2 grid, roughly halving its sticky height. The active
+   item already had the filled pill and the gold inset bar
+   (Section 6); its label now also gains weight, at every width,
+   so the current destination reads more distinctly. Header:
+   Add book is always visible on phones - only Excel export
+   still waits behind the chevron toggle - and no header target
+   shrinks below 40px at mobile widths: the 34px and 31px
+   shrinks in the older phone blocks are overridden here at
+   winning specificity (the expanded Export button keeps its
+   full-width row at <=375px, with its height raised to 40px).
+   Pagination buttons get a 34px height floor on phones.
+   Colours are unchanged throughout. */
+.nav-item.active{font-weight:600}
+@media (max-width:560px){
+  .main-nav{display:flex;flex-direction:row;gap:4px;padding:4px;overflow:visible}
+  .nav-item{flex:1 1 0;min-width:0;min-height:48px;padding:4px 2px;gap:1px}
+  .nav-item svg{width:17px;height:17px}
+  .nav-item span{font-size:11px;line-height:1.15}
+}
+@media (max-width:640px){
+  .top .top-actions #addBookHeaderButton{display:inline-grid;height:40px;min-height:40px}
+  .top .top-actions #exportExcelButton{height:40px;min-height:40px}
+  .top #headerAccountButton,.top #refreshCloudButton,.top #mobileActionsToggle{width:40px!important;height:40px!important;min-width:40px!important}
+  .library-pagination button{height:34px;min-height:34px}
+}
+@media (min-width:376px) and (max-width:640px){
+  .top .top-actions #exportExcelButton{width:40px;min-width:40px}
+}
+/* The <=560px expanded state (the actions spread into one row)
+   forces all five header buttons to 32px with !important;
+   restore the 40px floor there too, at winning specificity. */
+@media (max-width:640px){
+  .top .top-actions.mobile-actions-expanded #mobileActionsToggle,
+  .top .top-actions.mobile-actions-expanded #headerAccountButton,
+  .top .top-actions.mobile-actions-expanded #refreshCloudButton,
+  .top .top-actions.mobile-actions-expanded #exportExcelButton,
+  .top .top-actions.mobile-actions-expanded #addBookHeaderButton{width:40px!important;height:40px!important;min-width:40px!important;flex:0 0 40px}
+}
 </style>
 </head>
 <body>
@@ -1197,7 +1238,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 <div class="mobile-action-head">
 <button class="secondary icon-action mobile-actions-toggle" type="button" id="mobileActionsToggle" onclick="toggleMobileHeaderActions()" aria-label="Expand actions" aria-expanded="false" title="Expand actions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
 <button class="secondary icon-action" type="button" id="headerAccountButton" onclick="handleHeaderAccountAction()" title="Sign in" aria-label="Sign in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" /></svg></button>
-<button class="secondary icon-action" type="button" id="refreshCloudButton" onclick="refreshCloudData()" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2" /></svg></button>
+<button class="secondary icon-action" type="button" id="refreshCloudButton" onclick="refreshCloudData()" title="Sync now" aria-label="Sync now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2" /></svg></button>
 </div>
 <button class="secondary icon-action" type="button" id="exportExcelButton" onclick="exportExcel()" title="Export Excel" aria-label="Export Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13l3 5m0-5-3 5m6-5v5m0-5 3 5m0-5-3 5" /></svg></button>
 <button class="primary icon-action" type="button" id="addBookHeaderButton" onclick="openAdd()" title="Add a book" aria-label="Add a book"><span class="add-book-icon-combo" aria-hidden="true">
