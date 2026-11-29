@@ -1283,6 +1283,56 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
   .nav-more-panel .nav-item{flex:0 0 auto;width:100%;min-height:48px;flex-direction:row;justify-content:flex-start;padding:10px 12px;gap:10px;text-align:left}
   .nav-more-panel .nav-item + .nav-item{border-top:1px solid rgba(247,255,247,.14)}
 }
+/* ===== 11. Connected modules (Ronnie's circled mockups, Nov 29) ===== */
+/* Groups Ronnie circled on his screenshots become one connected
+   module in the app's existing panel styling: #F7FFF7 background,
+   1px solid var(--line), var(--radius) corners, var(--shadow).
+   Inside a module the parts touch (no photo gap, adjoining corners
+   squared); between a module and its neighbours the app's standard
+   light spacing stays, so a module never touches the next card. */
+/* Section heads that sat on the photo as two separate chips (title
+   chip + note chip) become one full-width bar; the bar is the
+   backing now, so the chips inside lose their own backgrounds. */
+.section-head.head-bar{background:#F7FFF7;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 16px}
+.app-view>.section-head.head-bar h3,.app-view>.section-head.head-bar>span{background:transparent;padding:0}
+/* Library: the filter line, search box and collection head sit in
+   one connected panel; the book cards below stay separate cards. */
+.library-cluster{margin:0 0 14px}
+.library-cluster .category-filter{margin:0 0 12px}
+.library-cluster .category-filter>span{background:transparent;padding:0}
+.library-cluster .library-search{background:#fff;margin:0}
+.library-cluster .library-books-heading{margin:12px 0 0}
+.library-cluster .library-books-heading h3,.library-cluster .library-books-heading .library-range{background:transparent;padding:0}
+@media(min-width:641px) and (max-width:1100px){#libraryView>.library-cluster{grid-column:1}}
+/* Reading Plans: Create Plan and Manage Plan share one panel strip
+   behind both buttons; the green intro card above stays separate. */
+.plan-toolbar.plan-menu-toolbar{background:#F7FFF7;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px}
+/* Knowledge: the head bar is joined to the green hero card as one
+   module - no photo gap, adjoining corners squared, one shadow. */
+.knowledge-hero-join{box-shadow:var(--shadow);border-radius:var(--radius);margin:34px 0 20px}
+.knowledge-hero-join .section-head{background:#F7FFF7;border:1px solid var(--line);border-bottom:none;border-radius:var(--radius) var(--radius) 0 0;box-shadow:none;padding:12px 16px;margin:0}
+.knowledge-hero-join .knowledge-intro{margin:0;border-radius:0 0 var(--radius) var(--radius)}
+/* Knowledge: search box and book picker in one connected panel,
+   with the app's white field fill inside the panel. */
+.knowledge-toolbar{background:#F7FFF7;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
+.knowledge-toolbar input,.knowledge-toolbar select{background:#fff}
+/* Insights: each head is joined to the stat cards under it as one
+   module; the cards stay as outlined sub-cards inside. */
+.joined-panel{background:#F7FFF7;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.streak-module{margin:34px 0 24px}
+.streak-module .section-head{margin:0 0 13px}
+.streak-module .insight-grid{margin:0}
+.analytics-section{background:#F7FFF7;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.analytics-section>.section-head{margin:0}
+.analytics-section>.section-head h3{background:transparent;padding:0}
+.analytics-section .on-photo{background:transparent;padding:0}
+.analytics-section .analytics-grid{margin:12px 0 0}
+/* Settings: the What I'm learning head is joined to its text box
+   as one module; the Daily page goal card above stays separate. */
+.notes{background:#F7FFF7;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.notes>.section-head{margin:0 0 13px}
+.notes>.section-head h3,.notes>.section-head>span{background:transparent;padding:0}
+.notes textarea{background:#fff}
 </style>
 </head>
 <body>
@@ -1328,7 +1378,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 </nav>
 <main>
 <section id="homeView" class="app-view">
-<div class="section-head" style="margin-top:0"><h3>Pick up where you left off</h3><span id="focusHint">Your current focus</span></div>
+<div class="section-head head-bar" style="margin-top:0"><h3>Pick up where you left off</h3><span id="focusHint">Your current focus</span></div>
 <section class="currently"><div class="reading-card" id="currentCard"><div class="empty">No book selected yet. Add a book and choose “Start reading” to set your focus.</div></div>
 <div class="goal"><h4>Daily page goal</h4><p>A small daily target turns good intentions into finished books.</p><label for="goalInput">Pages per day</label><br><input id="goalInput" type="number" min="1" max="200" value="5"> <button class="mini" type="button" onclick="saveGoal()">Save goal</button> <span style="font:11px Arial;color:var(--muted)"> pages</span><p id="goalProgress" class="goal-progress" aria-live="polite"></p></div></section>
 <section class="also-reading" id="alsoReading" hidden><h4>Also reading</h4><div class="also-reading-list" id="alsoReadingList"></div></section>
@@ -1342,7 +1392,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 </section>
 </section>
 <section id="libraryView" class="app-view" hidden>
-<div class="section-head"><h3>My bookshelf</h3><span id="bookCount">0 of 0 books displayed</span></div>
+<div class="section-head head-bar"><h3>My bookshelf</h3><span id="bookCount">0 of 0 books displayed</span></div>
 <div class="library-panel panel-status">
 <div class="section-head"><h3>Reading status</h3><span>Choose a status</span></div>
 <div class="category-overview" id="statusOverview" aria-label="Select a reading status"></div>
@@ -1351,19 +1401,22 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 <div class="section-head"><h3>Browse by category</h3><span>Choose one or more categories</span></div>
 <div class="category-overview" id="categoryOverview" aria-label="Select one or more book categories"></div>
 </div>
+<div class="library-panel library-cluster">
 <div class="category-filter"><span id="categoryResultCount" aria-live="polite">Showing all books</span><button type="button" id="clearCategorySelection" onclick="clearCategorySelection()" disabled>Clear selection</button></div><input id="librarySearchInput" class="library-search" type="search" placeholder="Search your books by title or author" aria-label="Search your books by title or author" oninput="setLibrarySearch(this.value)">
-<div class="library-books-heading"><h3>My collection</h3><div class="library-pagination" id="libraryPagination" aria-label="Book pages"></div><span class="library-range" id="libraryRange">Showing 0–0 of 0</span></div><div class="books" id="books"></div>
+<div class="library-books-heading"><h3>My collection</h3><div class="library-pagination" id="libraryPagination" aria-label="Book pages"></div><span class="library-range" id="libraryRange">Showing 0–0 of 0</span></div>
+</div><div class="books" id="books"></div>
 </section>
 <section id="bookView" class="app-view" hidden>
 <div class="back-row"><button type="button" class="secondary" onclick="closeBookDetails()">← Back to library</button></div>
 <div id="bookDetails"></div>
 </section>
 <section id="insightsView" class="app-view" hidden>
-  <div class="section-head"><h3>Reading insights</h3><span>Build a steady reading rhythm</span></div>
+  <div class="joined-panel streak-module"><div class="section-head"><h3>Reading insights</h3><span>Build a steady reading rhythm</span></div>
   <div class="insight-grid">
     <div class="insight-card"><small>Current reading streak</small><strong id="currentStreak">0 days</strong><span id="streakHint">Start with one reading session.</span></div>
     <div class="insight-card"><small>Best reading streak</small><strong id="bestStreak">0 days</strong><span>Based on your reading history</span></div>
     <div class="insight-card"><small id="yearActiveDaysLabel">Active days this year</small><strong id="yearActiveDays">0 days</strong><span id="yearActiveDaysHint">Days with reading logged this year</span></div>
+  </div>
   </div>
   <section class="calendar-panel">
     <div class="calendar-head"><div><h3>Reading calendar</h3><p>Pages recorded on each day</p></div><div class="calendar-controls" aria-label="Choose calendar month and year">
@@ -1424,8 +1477,8 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
   </div>
 </section>
 <section id="knowledgeView" class="app-view" hidden>
-  <div class="section-head"><h3>Knowledge library</h3><span id="knowledgeBookCount">0 book pages</span></div>
-  <div class="knowledge-intro"><h3>Keep the ideas that stay with you.</h3><p>Build a knowledge page for each book. Save summaries, concepts, takeaways, applications, reflection questions, and quotations with page references. Search the whole shelf to revisit an idea.</p></div>
+  <div class="knowledge-hero-join"><div class="section-head"><h3>Knowledge library</h3><span id="knowledgeBookCount">0 book pages</span></div>
+  <div class="knowledge-intro"><h3>Keep the ideas that stay with you.</h3><p>Build a knowledge page for each book. Save summaries, concepts, takeaways, applications, reflection questions, and quotations with page references. Search the whole shelf to revisit an idea.</p></div></div>
   <div class="knowledge-toolbar">
     <input id="knowledgeSearch" type="search" placeholder="Search all books, summaries, concepts, quotes…" oninput="renderKnowledgeSearch()" aria-label="Search across book knowledge">
     <select id="knowledgeBookSelect" onchange="selectKnowledgeBook(this.value)" aria-label="Choose a book"></select>
@@ -1459,7 +1512,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
   </section>
 </section>
 <section id="plansView" class="app-view" hidden>
-  <div class="section-head"><h3>Reading Plans</h3><span>Build a realistic path through your reading list</span></div>
+  <div class="section-head head-bar"><h3>Reading Plans</h3><span>Build a realistic path through your reading list</span></div>
   <div class="plan-intro"><h3>Turn your reading intentions into a plan.</h3><p>Create a reading list from unread books, set your pages a day, track chapter-based books, and use your own targets when a page count is not available. Your bookshelf stays the source of book details and progress.</p></div>
   <div class="plan-toolbar plan-menu-toolbar">
     <details class="plan-action-dropdown">
@@ -1486,7 +1539,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
   <div id="readingPlanContent"><div class="plan-empty">Sign in to sync your plans, or create a plan on this device.</div></div>
 </section>
 <section id="settingsView" class="app-view" hidden>
-  <div class="section-head"><h3>Reading preferences</h3><span>Personalize your routine</span></div>
+  <div class="section-head head-bar"><h3>Reading preferences</h3><span>Personalize your routine</span></div>
   <div class="settings-card"><div class="goal"><h4>Daily page goal</h4><p>Set a realistic target. Your weekly target is seven times this number.</p><label for="settingsGoalInput">Pages per day</label><br><input id="settingsGoalInput" type="number" min="1" max="200" value="5"> <button class="mini" type="button" onclick="saveGoalFromSettings()">Save goal</button> <span style="font:11px Arial;color:var(--muted)"> pages</span></div></div>
   <section class="notes"><div class="section-head"><h3>What I'm learning</h3><span>Keep the insight, not just the page count</span></div><textarea id="generalNotes" placeholder="A thought, lesson, or action to remember..."></textarea></section>
 </section>
