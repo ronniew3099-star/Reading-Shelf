@@ -1244,7 +1244,22 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
    setView adds .active to the More button, so it takes the
    same filled pill and gold underline as any active item
    (Sections 6 and 11) and the current place still reads
-   clearly while the panel is closed. */
+   clearly while the panel is closed.
+   v3 (Ronnie, Nov 29, later): the dropdown no longer spans
+   the full width. It is a compact menu sized to its widest
+   row and aligned to the right, hanging under the More
+   button with its right edge flush with the bar's right
+   edge. It stays an in-flow flex child of the sticky nav,
+   so opening it still pushes page content down by the
+   panel height exactly as before: a zero-height ::after
+   breaker (order 2) forces the panel (order 3) onto its
+   own line now that its flex basis is content-sized rather
+   than 100%, row-gap is zeroed so the closed bar keeps its
+   height, and margin-left:auto plus a negative right
+   margin equal to the bar's right padding + border parks
+   the panel flush right. No separate panel shadow: the
+   panel lives inside the bar, so the bar's own
+   --shadow-soft already outlines the whole expanded bar. */
 .nav-more-panel{display:contents}
 .nav-more-toggle{display:none}
 @media (min-width:641px){
@@ -1256,13 +1271,17 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
   .main-nav .nav-item[data-view="settings"]{order:6}
 }
 @media (max-width:640px){
-  .main-nav{flex-wrap:wrap}
+  .main-nav{flex-wrap:wrap;row-gap:0}
+  .main-nav::after{content:"";order:2;flex:0 0 100%;height:0}
   .nav-more-toggle{display:flex;order:1}
   .nav-more-toggle svg circle{fill:currentColor;stroke:none}
-  .nav-more-panel{display:none;order:2;flex:0 0 100%;flex-direction:column;margin-top:2px;padding-top:6px;border-top:1px solid rgba(247,255,247,.22)}
+  .nav-more-panel{display:none;order:3;flex:0 0 auto;width:max-content;max-width:100%;margin:6px -13px 0 auto;flex-direction:column;padding-top:6px;border-top:1px solid rgba(247,255,247,.22);border-bottom-left-radius:var(--radius);border-bottom-right-radius:var(--radius);background:var(--green)}
   .nav-more-panel.open{display:flex}
   .nav-more-panel .nav-item{flex:0 0 auto;width:100%;min-height:48px;flex-direction:row;justify-content:flex-start;padding:10px 12px;gap:10px;text-align:left}
   .nav-more-panel .nav-item + .nav-item{border-top:1px solid rgba(247,255,247,.14)}
+}
+@media (max-width:560px){
+  .nav-more-panel{margin-right:-5px}
 }
 </style>
 </head>
