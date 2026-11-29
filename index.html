@@ -1227,6 +1227,30 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
   .top .top-actions.mobile-actions-expanded #exportExcelButton,
   .top .top-actions.mobile-actions-expanded #addBookHeaderButton{width:40px!important;height:40px!important;min-width:40px!important;flex:0 0 40px}
 }
+
+/* ===== 12. Phone nav: More overflow (Ronnie, Nov 29) ===== */
+/* On phones the bar keeps four destinations (Home, My Library,
+   Insights, Knowledge) plus a More button; Reading Plans and
+   Settings move into a panel under the bar that More toggles.
+   The panel is part of the sticky nav, so it shares the deep
+   green bar. Above 640px nothing changes: the panel wrapper
+   generates no box (display:contents), so its two items sit
+   in the bar in their original positions, and the More button
+   is never shown. When the current view is Reading Plans or
+   Settings, setView adds .active to the More button, so it
+   takes the same filled pill and gold underline as any active
+   item (Sections 6 and 11) and the current place still reads
+   clearly while the panel is closed. */
+.nav-more-panel{display:contents}
+.nav-more-toggle{display:none}
+@media (max-width:640px){
+  .main-nav{flex-wrap:wrap}
+  .nav-more-toggle{display:flex;order:1}
+  .nav-more-toggle svg circle{fill:currentColor;stroke:none}
+  .nav-more-panel{display:none;order:2;flex:0 0 100%;gap:4px;margin-top:2px;padding-top:6px;border-top:1px solid rgba(247,255,247,.22)}
+  .nav-more-panel.open{display:flex}
+  .nav-more-panel .nav-item{flex:1 1 0;min-width:0}
+}
 </style>
 </head>
 <body>
@@ -1264,8 +1288,11 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
   <button class="nav-item" type="button" data-view="library" onclick="setView('library',this)" aria-label="My Library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg> <span>My Library</span></button>
   <button class="nav-item" type="button" data-view="insights" onclick="setView('insights',this)" aria-label="Insights"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> <span>Insights</span></button>
   <button class="nav-item" type="button" data-view="knowledge" onclick="setView('knowledge',this)" aria-label="Knowledge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg> <span>Knowledge</span></button>
+  <div class="nav-more-panel" id="navMorePanel" hidden>
   <button class="nav-item" type="button" data-view="plans" onclick="setView('plans',this)" aria-label="Reading Plans"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg> <span>Reading Plans</span></button>
   <button class="nav-item" type="button" data-view="settings" onclick="setView('settings',this)" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg> <span>Settings</span></button>
+  </div>
+  <button class="nav-item nav-more-toggle" id="navMoreButton" type="button" onclick="toggleNavMore()" aria-label="More" aria-expanded="false" aria-controls="navMorePanel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg> <span>More</span></button>
 </nav>
 <main>
 <section id="homeView" class="app-view">
@@ -1996,7 +2023,11 @@ async function saveGoal(){
 }
 async function saveGoalFromSettings(){ $('goalInput').value=$('settingsGoalInput').value; await saveGoal(); }
 // --- Views and Insights: view switching, calendar, streaks, analytics ---
-function setView(view,button){activeView=view;document.querySelectorAll('.app-view').forEach(el=>el.hidden=true);const target=$(view+'View');if(target)target.hidden=false;document.querySelectorAll('.nav-item').forEach(el=>{const isActive=el.dataset.view===view;el.classList.toggle('active',isActive);if(isActive)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});if(view==='home'){render();renderReadingPlans()}else if(view==='library')render();else if(view==='insights')renderInsights();else if(view==='knowledge'){renderKnowledge();renderKnowledgeSearch()}else if(view==='plans')renderReadingPlans();window.scrollTo({top:0,behavior:scrollBehavior()});const heading=target?target.querySelector('h2,h3'):null;if(heading){if(!heading.hasAttribute('tabindex'))heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}}
+function setView(view,button){activeView=view;document.querySelectorAll('.app-view').forEach(el=>el.hidden=true);const target=$(view+'View');if(target)target.hidden=false;document.querySelectorAll('.nav-item').forEach(el=>{const isActive=el.dataset.view===view;el.classList.toggle('active',isActive);if(isActive)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});syncNavMore(view);if(view==='home'){render();renderReadingPlans()}else if(view==='library')render();else if(view==='insights')renderInsights();else if(view==='knowledge'){renderKnowledge();renderKnowledgeSearch()}else if(view==='plans')renderReadingPlans();window.scrollTo({top:0,behavior:scrollBehavior()});const heading=target?target.querySelector('h2,h3'):null;if(heading){if(!heading.hasAttribute('tabindex'))heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}}
+function setNavMoreOpen(open,returnFocus){const panel=$('navMorePanel'),btn=$('navMoreButton');if(!panel||!btn)return;panel.classList.toggle('open',open);panel.hidden=!open;btn.setAttribute('aria-expanded',open?'true':'false');if(!open&&returnFocus)btn.focus();}
+function toggleNavMore(){const panel=$('navMorePanel');setNavMoreOpen(!(panel&&panel.classList.contains('open')),false);}
+function syncNavMore(view){const btn=$('navMoreButton');if(btn)btn.classList.toggle('active',view==='plans'||view==='settings');setNavMoreOpen(false,false);}
+(function(){const nav=document.querySelector('.main-nav');if(nav)nav.addEventListener('keydown',function(e){if(e.key==='Escape'){const panel=$('navMorePanel');if(panel&&panel.classList.contains('open')){e.preventDefault();setNavMoreOpen(false,true);}}});})();
 function goToCurrentCalendarDate(){const now=new Date();calendarMonth=new Date(now.getFullYear(),now.getMonth(),1);renderCalendar();}
 function setCalendarMonthYear(){const month=Number($('calendarMonthSelect').value),year=Number($('calendarYearSelect').value);if(Number.isFinite(month)&&Number.isFinite(year)){calendarMonth=new Date(year,month,1);renderCalendar();}}
 function changeCalendarMonth(delta){calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+delta,1);renderCalendar();}
