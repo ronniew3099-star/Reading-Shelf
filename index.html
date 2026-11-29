@@ -1796,11 +1796,11 @@ async function loadCloudData(){
   // empty or failed cloud response (books already had this guard; sessions,
   // knowledge and quotes now get the same rule).
   const [booksRes,settingsRes,sessionsRes,knowledgeRes,quotesRes]=await Promise.allSettled([
-   db.from('books').select('*').order('created_at',{ascending:false}),
+   db.from('books').select('*').eq('user_id',currentUser.id).order('created_at',{ascending:false}),
    db.from('reading_settings').select('*').eq('user_id',currentUser.id).maybeSingle(),
-   db.from('reading_sessions').select('*').order('session_date',{ascending:false}).order('created_at',{ascending:false}).limit(1000),
-   db.from('book_knowledge').select('*').order('updated_at',{ascending:false}),
-   db.from('book_quotes').select('*').order('created_at',{ascending:false})
+   db.from('reading_sessions').select('*').eq('user_id',currentUser.id).order('session_date',{ascending:false}).order('created_at',{ascending:false}).limit(1000),
+   db.from('book_knowledge').select('*').eq('user_id',currentUser.id).order('updated_at',{ascending:false}),
+   db.from('book_quotes').select('*').eq('user_id',currentUser.id).order('created_at',{ascending:false})
   ]);
   if(booksRes.status==='fulfilled'&&!booksRes.value.error){
    const remoteBooks=booksRes.value.data;
