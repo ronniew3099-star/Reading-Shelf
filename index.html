@@ -1519,6 +1519,15 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
   .top .top-actions #mobileActionsToggle.is-signed-in .profile-circle,
   .top .top-actions.header-menu-open #mobileActionsToggle .profile-circle{background:#F7FFF7;color:var(--green)}
 }
+/* 9) Plan calendar: today fills with the site's gold #B18A4E -
+   the accent already used for today's outline and the focus
+   rings, complementary to the greens - with dark ink text so
+   the number and its mark stay readable. Today used to take
+   the dark green selected fill, so it blended in with any
+   tapped day. The .selected green still governs any other day
+   he taps; today keeps the gold whether it is selected or not. */
+.plan-calendar-day.today{background:#B18A4E;border-color:#B18A4E;color:var(--ink)}
+.plan-calendar-day.today .day-pages{color:var(--ink)}
 </style>
 </head>
 <body>
