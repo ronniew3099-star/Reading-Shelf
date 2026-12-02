@@ -1956,13 +1956,98 @@ const LEGACY_CATEGORY_MAP={
  'history & culture':'History & Culture',
  'career & business':'Business & Entrepreneurship'
 };
+// --- App-state cloud sync (Ronnie, Dec 2, Phase B): the focus
+// book, the managed category list and the Learning / Leisure
+// tags started out device-local (their own local keys, kept
+// below as the offline cache). They now also live in the
+// reading_settings.app_state jsonb column as one bundle -
+// {focusBookId, categories, bookKinds} - so they follow him
+// across devices. On every cloud load the bundle is merged
+// with this device's copy WITHOUT losing data: categories are
+// unioned (book categories too, per the build 1 adoption
+// rule), book tags are unioned per book with this device
+// winning a direct conflict, and the focus book takes the
+// cloud value when one is set. An empty, missing or failed
+// cloud reply never clears local data. The merged bundle is
+// written back so both sides converge, and every later change
+// saves the bundle through the settings upsert sending ONLY
+// user_id + app_state - so it can never touch his goals or
+// notes, just as his goal / notes saves send only their own
+// columns and can never erase this bundle.
+let appStateSyncReady=false,appStateSaveTimer=null,appStateSaveInFlight=false,appStateSavePending=false;
+function currentAppStateBundle(){return {focusBookId:focusBookId||'',categories:categoryList.slice(),bookKinds:Object.assign({},bookKinds)}}
+function sanitizeAppState(raw){
+ const out={focusBookId:'',categories:[],bookKinds:{}};
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
+ if(typeof raw.focusBookId==='string')out.focusBookId=raw.focusBookId;
+ if(Array.isArray(raw.categories)){
+  const seen=new Set();
+  for(const v of raw.categories){const s=String(v??'').trim().replace(/\s+/g,' ');if(s&&!seen.has(s.toLowerCase())){seen.add(s.toLowerCase());out.categories.push(s);}}
+ }
+ if(raw.bookKinds&&typeof raw.bookKinds==='object'&&!Array.isArray(raw.bookKinds)){
+  for(const k of Object.keys(raw.bookKinds)){if(raw.bookKinds[k]==='learning'||raw.bookKinds[k]==='leisure')out.bookKinds[String(k)]=raw.bookKinds[k];}
+ }
+ return out;
+}
+async function saveAppStateToCloud(){
+ if(!currentUser||!db||!appStateSyncReady)return true;
+ if(appStateSaveInFlight){appStateSavePending=true;return true;}
+ appStateSaveInFlight=true;
+ let ok=true;
+ try{
+  const {error}=await db.from('reading_settings').upsert({user_id:currentUser.id,app_state:currentAppStateBundle()});
+  if(error){ok=false;noteSyncProblem('settings','Focus book, categories and tags could not sync: '+error.message);}
+  else noteSyncSuccess('settings');
+ }catch(err){ok=false;noteSyncProblem('settings','Focus book, categories and tags could not sync: '+((err&&err.message)||'unavailable'));}
+ appStateSaveInFlight=false;
+ if(appStateSavePending){appStateSavePending=false;return saveAppStateToCloud();}
+ return ok;
+}
+function queueAppStateSave(){
+ if(!currentUser||!appStateSyncReady)return;
+ clearTimeout(appStateSaveTimer);
+ appStateSaveTimer=setTimeout(()=>{appStateSaveTimer=null;saveAppStateToCloud();},300);
+}
+async function mergeAppStateFromCloud(rawCloud){
+ try{
+  // Flush any change still waiting out its debounce before
+  // merging, so a refresh cannot resurrect what he just changed.
+  if(appStateSyncReady&&appStateSaveTimer){clearTimeout(appStateSaveTimer);appStateSaveTimer=null;await saveAppStateToCloud();}
+  const cloud=sanitizeAppState(rawCloud);
+  // Categories: union of the cloud list, this device's list and
+  // any category found on a book.
+  const seen=new Set(),mergedCategories=[];
+  const pushCategory=name=>{const s=String(name??'').trim().replace(/\s+/g,' ');if(s&&!seen.has(s.toLowerCase())){seen.add(s.toLowerCase());mergedCategories.push(s);}};
+  cloud.categories.forEach(pushCategory);
+  categoryList.forEach(pushCategory);
+  for(const b of books)parseCategories(b.categories??b.category).forEach(pushCategory);
+  categoryList=mergedCategories;
+  saveCategoryList();
+  // Book tags: union per book; this device wins a direct
+  // conflict (his phone is the source of truth today).
+  bookKinds=Object.assign({},cloud.bookKinds,bookKinds);
+  saveBookKinds();
+  // Focus book: the cloud value when one is set, else local.
+  if(cloud.focusBookId)focusBookId=cloud.focusBookId;
+  try{localStorage.setItem('readingShelfFocusBookV1',focusBookId||'');}catch(e){}
+  appStateSyncReady=true;
+  renderCategoryOptions();
+  // Write the merged bundle back so cloud and device converge.
+  return await saveAppStateToCloud();
+ }catch(err){
+  appStateSyncReady=true;
+  return false;
+ }
+}
 // --- User-managed categories (Ronnie, Dec 2): the category list
-// lives in its own local key, following the focus-book pattern -
-// no Supabase schema change, so the list is local to this device.
+// lives in its own local key, following the focus-book pattern.
 // On first run it seeds from the built-in defaults PLUS any
 // category names already on the stored books, so nothing he has
 // is lost or renamed; after that it is his to add to and delete
-// from (see deleteCategory for the guards).
+// from (see deleteCategory for the guards). The local key is
+// now the offline cache: the list also syncs across devices
+// through reading_settings.app_state (see the app-state sync
+// block above).
 const CATEGORIES_KEY='readingShelfCategoriesV1';
 function rawStoredCategoryNames(){
  try{
@@ -2000,19 +2085,20 @@ let categoryList=(()=>{
  try{localStorage.setItem(CATEGORIES_KEY,JSON.stringify(seeded));}catch(e){}
  return seeded;
 })();
-function saveCategoryList(){try{localStorage.setItem(CATEGORIES_KEY,JSON.stringify(categoryList));}catch(e){}}
+function saveCategoryList(){try{localStorage.setItem(CATEGORIES_KEY,JSON.stringify(categoryList));}catch(e){}queueAppStateSave();}
 // --- Learning / leisure tags (Ronnie, Dec 2): a book can be
 // tagged Learning or Leisure so Home can spotlight one of each
 // and the leisure book does not get crowded out by learning
 // reading. The books table is fixed-column, so the tags live
 // in their own local key keyed by book id, following the
-// focus-book and categories pattern - no Supabase schema
-// change, which also means tags are local to this device and
-// do not sync. Untagged is the default, so existing books are
+// focus-book and categories pattern. That key is now the
+// offline cache: the tags also sync across devices through
+// reading_settings.app_state (see the app-state sync block
+// above). Untagged is the default, so existing books are
 // untouched until he tags them in the add / edit form.
 const BOOK_KINDS_KEY='readingShelfBookKindsV1';
 let bookKinds=(()=>{try{const v=JSON.parse(localStorage.getItem(BOOK_KINDS_KEY));if(v&&typeof v==='object'&&!Array.isArray(v)){const out={};for(const k of Object.keys(v)){if(v[k]==='learning'||v[k]==='leisure')out[String(k)]=v[k];}return out;}}catch(e){}return{};})();
-function saveBookKinds(){try{localStorage.setItem(BOOK_KINDS_KEY,JSON.stringify(bookKinds));}catch(e){}}
+function saveBookKinds(){try{localStorage.setItem(BOOK_KINDS_KEY,JSON.stringify(bookKinds));}catch(e){}queueAppStateSave();}
 function bookKind(b){return b?bookKinds[String(b.id)]||'':''}
 function bookKindLabel(b){const k=bookKind(b);return k==='learning'?'Learning':k==='leisure'?'Leisure':''}
 function setBookKind(id,kind){const key=String(id);if(kind==='learning'||kind==='leisure')bookKinds[key]=kind;else delete bookKinds[key];saveBookKinds()}
@@ -2514,7 +2600,16 @@ async function loadCloudData(){
     renderCategoryOptions();localStorage.setItem('readingShelfGoal',String(goal));
     if(settings.general_notes!==undefined&&settings.general_notes!==null){$('generalNotes').value=settings.general_notes;localStorage.setItem('readingShelfNotes',settings.general_notes);}
    }
+   // App-state bundle (focus book, categories, tags): merge the
+   // cloud copy with this device's, never losing either side,
+   // then write the merged bundle back so both converge.
+   const appStateSaved=await mergeAppStateFromCloud(settings?settings.app_state:null);
+   if(!appStateSaved)warnings.push('Focus book, categories and tags could not sync. Your on-device copies were kept.');
   }else{
+   // The settings read failed, so the cloud bundle's state is
+   // unknown: leave this device's app state completely
+   // untouched, but still let later changes this session save.
+   appStateSyncReady=true;
    const err=settingsRes.status==='rejected'?settingsRes.reason:settingsRes.value.error;
    warnings.push('Reading settings could not sync: '+((err&&err.message)||'unavailable')+'.');
   }
@@ -3217,9 +3312,9 @@ async function saveBook(e){
  if(clamped)message('Page cannot exceed '+b.totalPages+', so it was set to '+b.totalPages+'.');
 }
 async function startBook(id){let b=books.find(x=>x.id===id);if(!b)return;b.status='reading';await persist()}
-function setFocusBook(id){focusBookId=String(id);localStorage.setItem('readingShelfFocusBookV1',focusBookId);render();const b=books.find(x=>String(x.id)===String(id));if(b)message('“'+b.title+'” is now your current focus.')}
+function setFocusBook(id){focusBookId=String(id);localStorage.setItem('readingShelfFocusBookV1',focusBookId);queueAppStateSave();render();const b=books.find(x=>String(x.id)===String(id));if(b)message('“'+b.title+'” is now your current focus.')}
 function updateFocusFormRow(){const row=$('focusRow');if(!row)return;const b=books.find(x=>String(x.id)===String($('bookId').value));if(!b||statusKey(b.status)!=='reading'){row.hidden=true;return}row.hidden=false;const isFocus=String(focusBookId)===String(b.id);$('focusStateText').textContent=isFocus?'This book is your current focus on Home.':'This book is not your current focus.';$('focusToggleButton').textContent=isFocus?'Remove focus':'Set as focus'}
-function toggleFocusFromForm(){const b=books.find(x=>String(x.id)===String($('bookId').value));if(!b)return;if(String(focusBookId)===String(b.id)){focusBookId='';localStorage.setItem('readingShelfFocusBookV1','');message('Focus removed. Home will show your first reading book.')}else{focusBookId=String(b.id);localStorage.setItem('readingShelfFocusBookV1',focusBookId);message('“'+b.title+'” is now your current focus.')}updateFocusFormRow();render()}
+function toggleFocusFromForm(){const b=books.find(x=>String(x.id)===String($('bookId').value));if(!b)return;if(String(focusBookId)===String(b.id)){focusBookId='';localStorage.setItem('readingShelfFocusBookV1','');message('Focus removed. Home will show your first reading book.')}else{focusBookId=String(b.id);localStorage.setItem('readingShelfFocusBookV1',focusBookId);message('“'+b.title+'” is now your current focus.')}queueAppStateSave();updateFocusFormRow();render()}
 async function removeBookFromForm(){const id=$('bookId').value;if(!id)return;closeModal();await removeBook(id);}
 async function removeBook(id){
  const index=books.findIndex(b=>b.id===id);
