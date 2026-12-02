@@ -1484,13 +1484,17 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
    pointing down it scrolls the list down; at the end of the
    list it flips to point up and tapping it returns to the top.
    It stays hidden when the whole list fits without scrolling,
-   and does not flash for reduced-motion readers. */
+   and does not flash for reduced-motion readers.
+   Dec 2 fix (Ronnie): the sign is no longer dark green - a
+   filled green pill read as a button. It is now a quiet hint:
+   light green with deep-green words beside the arrow, "Scroll
+   down list" pointing down and "Scroll up list" at the end. */
 .category-scroll-hint{display:none}
 @media(max-width:640px){
   .category-scroll-wrap{display:flex;flex-direction:column}
   #categoryOverview{max-height:185px;overflow-y:auto;overscroll-behavior:contain}
-  .category-scroll-hint{display:grid;place-items:center;align-self:center;margin-top:6px;width:44px;height:26px;border:0;border-radius:13px;background:var(--green);color:#F7FFF7;cursor:pointer;animation:categoryHintFlash 1.1s ease-in-out infinite}
-  .category-scroll-hint svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
+  .category-scroll-hint{display:flex;align-items:center;justify-content:center;gap:6px;align-self:center;margin-top:6px;padding:5px 12px;border:0;border-radius:8px;background:var(--green2);color:var(--green);font:inherit;font-size:13px;font-weight:600;cursor:pointer;animation:categoryHintFlash 1.1s ease-in-out infinite}
+  .category-scroll-hint svg{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
   .category-scroll-hint.is-up svg{transform:rotate(180deg)}
   .category-scroll-hint.is-hidden{display:none}
   @keyframes categoryHintFlash{0%,100%{opacity:1}50%{opacity:.2}}
@@ -1618,7 +1622,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 </div>
 <div class="library-panel panel-category">
 <div class="section-head"><h3>Browse by category</h3><span>Choose one or more categories</span></div>
-<div class="category-scroll-wrap"><div class="category-overview" id="categoryOverview" aria-label="Select one or more book categories"></div><button type="button" class="category-scroll-hint" id="categoryScrollHint" aria-label="Scroll categories down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button></div>
+<div class="category-scroll-wrap"><div class="category-overview" id="categoryOverview" aria-label="Select one or more book categories"></div><button type="button" class="category-scroll-hint" id="categoryScrollHint" aria-label="Scroll down list"><span class="category-scroll-hint-text">Scroll down list</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button></div>
 <div class="category-filter"><span id="categoryResultCount" aria-live="polite">Showing all books</span><button type="button" id="clearCategorySelection" onclick="clearCategorySelection()" disabled>Clear selection</button></div>
 </div>
 <div class="library-panel panel-search"><input id="librarySearchInput" class="library-search" type="search" placeholder="Search your books by title or author" aria-label="Search your books by title or author" oninput="setLibrarySearch(this.value)"></div>
@@ -1820,13 +1824,16 @@ document.addEventListener('keydown',function(e){
   const overview=document.getElementById('categoryOverview');
   const hint=document.getElementById('categoryScrollHint');
   if(!overview||!hint)return;
+  const hintText=hint.querySelector('.category-scroll-hint-text');
   function atBottom(){return overview.scrollTop+overview.clientHeight>=overview.scrollHeight-4}
   function updateCategoryScrollHint(){
     const canScroll=overview.scrollHeight>overview.clientHeight+2;
     const up=canScroll&&atBottom();
     hint.classList.toggle('is-hidden',!canScroll);
     hint.classList.toggle('is-up',up);
-    hint.setAttribute('aria-label',up?'Scroll categories back to the top':'Scroll categories down');
+    const label=up?'Scroll up list':'Scroll down list';
+    if(hintText)hintText.textContent=label;
+    hint.setAttribute('aria-label',label);
   }
   hint.addEventListener('click',function(){
     const smooth=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
