@@ -1621,6 +1621,24 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .borrowed-badge{display:inline-block;font:600 11px Arial;color:var(--green);background:var(--green2);border-radius:5px;padding:2px 7px;vertical-align:1px}
 .due-text{font:11px Arial;color:var(--muted)}
 .due-overdue{font:600 11px Arial;color:var(--burgundy)}
+/* ===== 22. Quick preset button (Ronnie, Dec 2) ===== */
+/* The +5 / +10 pair in every quick-progress row becomes one
+   preset button: a tap adds the preset amount through
+   quickAddProgress, and a long press opens a small "Jump by"
+   menu (+5 / +10 / +15 / +20) instead of adding. The amount
+   is one shared value in a local key (readingShelfJumpPresetV1);
+   see the quick preset block in the script. The button keeps
+   the row's single height: two small lines, the amount and a
+   tiny HOLD hint. The menu matches the app's other dropdown
+   panels (#F7FFF7, Line Tan border, soft shadow). */
+.quick-progress button.quick-preset{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 10px;line-height:1;min-width:34px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.quick-progress button.quick-preset .qp-num{font:600 11px Arial;color:var(--green)}
+.quick-progress button.quick-preset .qp-hold{font:600 6.5px Arial;letter-spacing:.14em;text-transform:uppercase;color:var(--green);opacity:.6}
+.quick-preset-menu{position:fixed;z-index:400;background:#F7FFF7;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:5px;min-width:126px}
+.quick-preset-menu .qp-title{font:600 9.5px Arial;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);padding:5px 10px 3px}
+.quick-preset-menu .qp-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:0;border-radius:6px;padding:8px 10px;font:600 13px Arial;color:var(--ink);cursor:pointer}
+.quick-preset-menu .qp-item .qp-check{width:14px;text-align:center;color:var(--green);font-weight:700}
+.quick-preset-menu .qp-item.current{background:var(--green2)}
 </style>
 </head>
 <body>
@@ -2127,6 +2145,79 @@ function saveBookKinds(){try{localStorage.setItem(BOOK_KINDS_KEY,JSON.stringify(
 function bookKind(b){return b?bookKinds[String(b.id)]||'':''}
 function bookKindLabel(b){const k=bookKind(b);return k==='learning'?'Learning':k==='leisure'?'Leisure':''}
 function setBookKind(id,kind){const key=String(id);if(kind==='learning'||kind==='leisure')bookKinds[key]=kind;else delete bookKinds[key];saveBookKinds()}
+// --- Quick preset button (Ronnie, Dec 2): the old +5 / +10
+// pair in every quick-progress row is now one preset button.
+// A tap adds the preset amount through quickAddProgress - the
+// exact function the old buttons called, so progress, session
+// logging and clamping behave as before. A long press (about
+// 500ms, cancelled if the pointer moves as if to scroll) opens
+// a small "Jump by" menu (+5 / +10 / +15 / +20) and adds
+// nothing; choosing an amount only changes the preset. The
+// amount is one shared value across all rows, kept in a local
+// key only (readingShelfJumpPresetV1, default 5): it is a
+// device habit, so it does not sync across devices.
+const JUMP_PRESET_KEY='readingShelfJumpPresetV1';
+const JUMP_PRESET_AMOUNTS=[5,10,15,20];
+const JUMP_LONG_PRESS_MS=500;
+function jumpPreset(){try{const v=Number(localStorage.getItem(JUMP_PRESET_KEY));return JUMP_PRESET_AMOUNTS.includes(v)?v:5;}catch(e){return 5;}}
+function presetButtonHTML(id){const p=jumpPreset();return `<button type="button" class="quick-preset" data-book-id="${id}" aria-haspopup="menu" aria-label="Add ${p} pages. Hold to choose a different amount."><span class="qp-num">+${p}</span><span class="qp-hold">hold</span></button>`}
+function refreshPresetButtons(){const p=jumpPreset();document.querySelectorAll('.quick-preset').forEach(btn=>{const num=btn.querySelector('.qp-num');if(num)num.textContent='+'+p;btn.setAttribute('aria-label','Add '+p+' pages. Hold to choose a different amount.');});}
+function setJumpPreset(v){if(!JUMP_PRESET_AMOUNTS.includes(v))return;try{localStorage.setItem(JUMP_PRESET_KEY,String(v));}catch(e){}refreshPresetButtons();}
+let presetMenuAnchor=null;
+function closePresetMenu(){const m=document.getElementById('quickPresetMenu');if(m)m.remove();presetMenuAnchor=null;}
+function openPresetMenu(btn){
+ closePresetMenu();
+ presetMenuAnchor=btn;
+ const current=jumpPreset();
+ const m=document.createElement('div');
+ m.className='quick-preset-menu';m.id='quickPresetMenu';m.setAttribute('role','menu');
+ m.innerHTML='<div class="qp-title">Jump by</div>'+JUMP_PRESET_AMOUNTS.map(v=>`<button type="button" class="qp-item${v===current?' current':''}" role="menuitem" data-preset="${v}"><span class="qp-check">${v===current?'✓':''}</span>+${v}</button>`).join('');
+ document.body.appendChild(m);
+ const r=btn.getBoundingClientRect();
+ m.style.left=Math.max(8,Math.min(r.left,window.innerWidth-m.offsetWidth-8))+'px';
+ const below=r.bottom+6,above=r.top-m.offsetHeight-6;
+ m.style.top=(below+m.offsetHeight<=window.innerHeight||above<8?below:above)+'px';
+ m.querySelectorAll('.qp-item').forEach(item=>item.addEventListener('click',()=>{
+  const anchor=presetMenuAnchor;
+  setJumpPreset(Number(item.getAttribute('data-preset')));
+  closePresetMenu();
+  if(anchor)anchor.focus();
+ }));
+}
+(function(){
+ let pressTimer=null,pressBtn=null,pressFired=false,startX=0,startY=0;
+ function clearTimer(){if(pressTimer){clearTimeout(pressTimer);pressTimer=null;}}
+ document.addEventListener('pointerdown',e=>{
+  if(!e.target||!e.target.closest)return;
+  const menu=document.getElementById('quickPresetMenu');
+  if(menu&&!e.target.closest('#quickPresetMenu'))closePresetMenu();
+  const btn=e.target.closest('.quick-preset');
+  pressFired=false;pressBtn=btn||null;clearTimer();
+  if(!btn)return;
+  startX=e.clientX;startY=e.clientY;
+  pressTimer=setTimeout(()=>{pressTimer=null;pressFired=true;openPresetMenu(btn);},JUMP_LONG_PRESS_MS);
+ });
+ document.addEventListener('pointermove',e=>{
+  if(!pressBtn||!pressTimer)return;
+  if(Math.abs(e.clientX-startX)>10||Math.abs(e.clientY-startY)>10)clearTimer();
+ });
+ function endPress(){clearTimer();pressBtn=null;if(pressFired)setTimeout(()=>{pressFired=false;},400);}
+ document.addEventListener('pointerup',endPress);
+ document.addEventListener('pointercancel',endPress);
+ document.addEventListener('click',e=>{
+  if(!e.target||!e.target.closest)return;
+  const btn=e.target.closest('.quick-preset');
+  if(!btn)return;
+  if(pressFired){pressFired=false;e.preventDefault();e.stopPropagation();return;}
+  const id=btn.getAttribute('data-book-id');
+  if(id)quickAddProgress(id,jumpPreset());
+ },true);
+ document.addEventListener('contextmenu',e=>{if(e.target&&e.target.closest&&e.target.closest('.quick-preset'))e.preventDefault();});
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&document.getElementById('quickPresetMenu')){const anchor=presetMenuAnchor;closePresetMenu();if(anchor)anchor.focus();}
+ });
+ document.addEventListener('scroll',()=>{if(document.getElementById('quickPresetMenu'))closePresetMenu();},true);
+})();
 // --- Owned / borrowed (Ronnie, Dec 2): a book can be marked
 // Borrowed (a library book) instead of Owned, and a borrowed
 // book can carry a due date. The books table is fixed-column,
@@ -3207,7 +3298,7 @@ function renderBookDetails(){
  if(!b){wrap.innerHTML='<div class="book-details-panel"><p class="empty">This book is no longer on your shelf.</p></div>';return}
  const st=statusKey(b.status);
  const action=st==='completed'?`<button class="mini" onclick="startBook('${b.id}')">Read again</button>`:st==='reading'?`<button class="mini" onclick="editBook('${b.id}')">Update</button>`:`<button class="mini" onclick="startBook('${b.id}')">Start reading</button>`;
- const quickBox=st==='reading'?`<div class="quick-progress"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-details',-1)" aria-label="Decrease page">−</button><input id="quickPage-details" type="number" min="0" max="${b.totalPages||999999}" value="${b.currentPage||0}" aria-label="Current page for ${esc(b.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-details',1)" aria-label="Increase page">+</button><button class="quick-save" onclick="quickSaveProgress('${b.id}','quickPage-details')">Save page</button><button onclick="quickAddProgress('${b.id}',5)">+5</button><button onclick="quickAddProgress('${b.id}',10)">+10</button></div>`:'';
+ const quickBox=st==='reading'?`<div class="quick-progress"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-details',-1)" aria-label="Decrease page">−</button><input id="quickPage-details" type="number" min="0" max="${b.totalPages||999999}" value="${b.currentPage||0}" aria-label="Current page for ${esc(b.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-details',1)" aria-label="Increase page">+</button>${presetButtonHTML(b.id)}<button class="quick-save" onclick="quickSaveProgress('${b.id}','quickPage-details')">Save page</button></div>`:'';
  const progress=b.totalPages?`<div class="progress"><div style="width:${pct(b)}%"></div></div><p>Page ${b.currentPage||0} of ${b.totalPages} · ${pct(b)}% complete</p>`:`<p>Page ${b.currentPage||0} · total pages not set</p>`;
  const dates=bookDatesHTML(b)||'<p class="book-dates">No dates recorded yet.</p>';
  const sessions=readingSessions.filter(s=>String(s.bookId)===String(b.id)).slice().sort((a,c)=>String(c.sessionDate||'').localeCompare(String(a.sessionDate||''))||String(c.createdAt||'').localeCompare(String(a.createdAt||'')));
@@ -3278,7 +3369,7 @@ function kindSlotHTML(kind){
  const b=pick.book;
  const inputId='quickPage-kind-'+kind;
  const actions=pick.state==='reading'
-  ?`<div class="quick-progress"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','${inputId}',-1)" aria-label="Decrease page">−</button><input id="${inputId}" type="number" min="0" max="${b.totalPages||999999}" value="${b.currentPage||0}" aria-label="Current page for ${esc(b.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','${inputId}',1)" aria-label="Increase page">+</button><button class="quick-save" onclick="quickSaveProgress('${b.id}','${inputId}')">Save page</button><button onclick="quickAddProgress('${b.id}',5)">+5</button><button onclick="quickAddProgress('${b.id}',10)">+10</button><button type="button" onclick="editBook('${b.id}')">Edit</button></div>`
+  ?`<div class="quick-progress"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','${inputId}',-1)" aria-label="Decrease page">−</button><input id="${inputId}" type="number" min="0" max="${b.totalPages||999999}" value="${b.currentPage||0}" aria-label="Current page for ${esc(b.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','${inputId}',1)" aria-label="Increase page">+</button>${presetButtonHTML(b.id)}<button class="quick-save" onclick="quickSaveProgress('${b.id}','${inputId}')">Save page</button><button type="button" onclick="editBook('${b.id}')">Edit</button></div>`
   :`<div class="book-actions" style="margin-top:10px"><span class="kind-next-tag">Up next</span><button class="mini" onclick="startBook('${b.id}')">Start reading</button><button class="mini" onclick="editBook('${b.id}')">Edit</button></div>`;
  return `<div class="kind-slot-head">${head}</div><div class="kind-slot-body">${coverHTML(b)}<div class="reading-info"><h4>${esc(b.title)}</h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p><div class="progress"><div style="width:${pct(b)}%"></div></div><div class="progress-meta"><span>Page ${b.currentPage||0}${b.totalPages?' of '+b.totalPages:''}</span><span>${b.totalPages?pct(b)+'%':'Page count not set'}</span></div>${actions}</div></div>`;
 }
@@ -3302,14 +3393,14 @@ function render(){
  if(focusBook){
   const isReading=statusKey(focusBook.status)==='reading';
   $('focusHint').textContent=focusLabel;
-  cc.innerHTML=`${coverHTML(focusBook)}<div class="reading-info"><h4>${esc(focusBook.title)}</h4><p>${esc(focusBook.author||'Author not added')} · ${esc(categoryText(focusBook))}</p>${ratingHTML(focusBook.rating,focusBook.id)}<div class="progress"><div style="width:${pct(focusBook)}%"></div></div><div class="progress-meta"><span>Page ${focusBook.currentPage||0}${focusBook.totalPages?' of '+focusBook.totalPages:''}</span><span>${focusBook.totalPages?pct(focusBook)+'%':'Page count not set'}</span></div>${bookDatesHTML(focusBook)}${isReading?`<div class="quick-progress"><button type="button" class="quick-step" onclick="quickStepProgress('${focusBook.id}','quickPage-current',-1)" aria-label="Decrease page">−</button><input id="quickPage-current" type="number" min="0" max="${focusBook.totalPages||999999}" value="${focusBook.currentPage||0}" aria-label="Current page for ${esc(focusBook.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${focusBook.id}','quickPage-current',1)" aria-label="Increase page">+</button><button class="quick-save" onclick="quickSaveProgress('${focusBook.id}','quickPage-current')">Save page</button><button onclick="quickAddProgress('${focusBook.id}',5)">+5</button><button onclick="quickAddProgress('${focusBook.id}',10)">+10</button><button type="button" onclick="editBook('${focusBook.id}')">Edit</button></div>`:`<div class="book-actions" style="margin-top:10px"><button class="mini" onclick="startBook('${focusBook.id}')">${statusKey(focusBook.status)==='completed'?'Read again':'Start reading'}</button><button class="mini" onclick="editBook('${focusBook.id}')">Edit</button></div>`}</div>`;
+  cc.innerHTML=`${coverHTML(focusBook)}<div class="reading-info"><h4>${esc(focusBook.title)}</h4><p>${esc(focusBook.author||'Author not added')} · ${esc(categoryText(focusBook))}</p>${ratingHTML(focusBook.rating,focusBook.id)}<div class="progress"><div style="width:${pct(focusBook)}%"></div></div><div class="progress-meta"><span>Page ${focusBook.currentPage||0}${focusBook.totalPages?' of '+focusBook.totalPages:''}</span><span>${focusBook.totalPages?pct(focusBook)+'%':'Page count not set'}</span></div>${bookDatesHTML(focusBook)}${isReading?`<div class="quick-progress"><button type="button" class="quick-step" onclick="quickStepProgress('${focusBook.id}','quickPage-current',-1)" aria-label="Decrease page">−</button><input id="quickPage-current" type="number" min="0" max="${focusBook.totalPages||999999}" value="${focusBook.currentPage||0}" aria-label="Current page for ${esc(focusBook.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${focusBook.id}','quickPage-current',1)" aria-label="Increase page">+</button>${presetButtonHTML(focusBook.id)}<button class="quick-save" onclick="quickSaveProgress('${focusBook.id}','quickPage-current')">Save page</button><button type="button" onclick="editBook('${focusBook.id}')">Edit</button></div>`:`<div class="book-actions" style="margin-top:10px"><button class="mini" onclick="startBook('${focusBook.id}')">${statusKey(focusBook.status)==='completed'?'Read again':'Start reading'}</button><button class="mini" onclick="editBook('${focusBook.id}')">Edit</button></div>`}</div>`;
  }else{cc.innerHTML='<div class="empty">No book selected yet. Add a book and choose “Start reading” to set your focus.</div>';}
  const alsoReadingSection=$('alsoReading');
  if(alsoReadingSection){
   const others=focusBook&&statusKey(focusBook.status)==='reading'?readingBooks.filter(b=>b.id!==focusBook.id):[];
   if(others.length){
    alsoReadingSection.hidden=false;
-   $('alsoReadingList').innerHTML=others.map(b=>`<div class="also-reading-item">${coverHTML(b)}<div class="reading-info"><h4>${esc(b.title)}</h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p><div class="progress"><div style="width:${pct(b)}%"></div></div><div class="progress-meta"><span>Page ${b.currentPage||0}${b.totalPages?' of '+b.totalPages:''}</span><span>${b.totalPages?pct(b)+'%':'Page count not set'}</span></div><div class="quick-progress"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-${b.id}',-1)" aria-label="Decrease page">−</button><input id="quickPage-${b.id}" type="number" min="0" max="${b.totalPages||999999}" value="${b.currentPage||0}" aria-label="Current page for ${esc(b.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-${b.id}',1)" aria-label="Increase page">+</button><button class="quick-save" onclick="quickSaveProgress('${b.id}','quickPage-${b.id}')">Save page</button><button onclick="quickAddProgress('${b.id}',5)">+5</button><button onclick="quickAddProgress('${b.id}',10)">+10</button></div></div><button class="mini" type="button" onclick="setFocusBook('${b.id}')">Set as focus</button></div>`).join('');
+   $('alsoReadingList').innerHTML=others.map(b=>`<div class="also-reading-item">${coverHTML(b)}<div class="reading-info"><h4>${esc(b.title)}</h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p><div class="progress"><div style="width:${pct(b)}%"></div></div><div class="progress-meta"><span>Page ${b.currentPage||0}${b.totalPages?' of '+b.totalPages:''}</span><span>${b.totalPages?pct(b)+'%':'Page count not set'}</span></div><div class="quick-progress"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-${b.id}',-1)" aria-label="Decrease page">−</button><input id="quickPage-${b.id}" type="number" min="0" max="${b.totalPages||999999}" value="${b.currentPage||0}" aria-label="Current page for ${esc(b.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-${b.id}',1)" aria-label="Increase page">+</button>${presetButtonHTML(b.id)}<button class="quick-save" onclick="quickSaveProgress('${b.id}','quickPage-${b.id}')">Save page</button></div></div><button class="mini" type="button" onclick="setFocusBook('${b.id}')">Set as focus</button></div>`).join('');
   }else{alsoReadingSection.hidden=true;$('alsoReadingList').innerHTML='';}
  }
  renderKindPanel();
