@@ -1555,6 +1555,25 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
   .top .top-actions #mobileActionsToggle .profile-circle{width:26px;height:26px}
   .top .top-actions #mobileActionsToggle .menu-chevron{margin-left:0}
 }
+/* ===== 18. User-managed categories (Ronnie, Dec 2) ===== */
+/* The Browse by category panel gains a Manage categories button
+   and a manager dialog: add a category by name, delete one with
+   the guards in deleteCategory (the last category cannot go; a
+   category with books warns and unassigns only on confirm). The
+   dialog sits at z-index 190, just under the shared confirm
+   modal (200), so the warning and notice dialogs stack above it.
+   Rows are plain white cards like the book form's fields; the
+   delete buttons use the existing .mini style. */
+.panel-category .category-manage-row{margin:0 0 12px}
+#categoryModal{z-index:190}
+.category-manager-note{font:12px/1.5 Arial;color:var(--muted);margin:0 0 4px}
+.category-add-row{display:flex;gap:10px;align-items:flex-end;margin-top:6px}
+.category-add-row .field{flex:1;margin:0}
+.category-manager-list{display:grid;gap:8px;margin-top:16px}
+.category-manager-row{display:flex;align-items:center;gap:10px;padding:9px 11px;background:#fff;border:1px solid var(--line);border-radius:6px}
+.category-manager-name{flex:1;min-width:0;font:13px Arial;color:var(--ink)}
+.category-manager-count{font:11px Arial;color:var(--muted);white-space:nowrap}
+@media(max-width:440px){.category-add-row{flex-direction:column;align-items:stretch}}
 </style>
 </head>
 <body>
@@ -1622,6 +1641,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 </div>
 <div class="library-panel panel-category">
 <div class="section-head"><h3>Browse by category</h3><span>Choose one or more categories</span></div>
+<div class="category-manage-row"><button type="button" class="secondary" id="manageCategoriesButton" onclick="openCategoryManager()">Manage categories</button></div>
 <div class="category-scroll-wrap"><div class="category-overview" id="categoryOverview" aria-label="Select one or more book categories"></div><button type="button" class="category-scroll-hint" id="categoryScrollHint" aria-label="Scroll down list"><span class="category-scroll-hint-text">Scroll down list</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button></div>
 <div class="category-filter"><span id="categoryResultCount" aria-live="polite">Showing all books</span><button type="button" id="clearCategorySelection" onclick="clearCategorySelection()" disabled>Clear selection</button></div>
 </div>
@@ -1770,6 +1790,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 </main>
 <footer class="footer" id="syncFooter"><span id="syncSignedOutLine">Sign in to sync across devices. Otherwise, data stays in this browser.</span><span id="syncStatusLine" hidden><span id="syncStatusText">Not synced yet</span> <button class="mini" type="button" id="syncNowButton" onclick="refreshCloudData()">Sync now</button></span></footer>
 </div>
+<div class="modal" id="categoryModal" role="dialog" aria-modal="true" aria-labelledby="categoryManagerTitle"><div class="dialog"><button class="close" onclick="closeCategoryManager()" aria-label="Close category manager">×</button><h3 id="categoryManagerTitle">Manage categories</h3><p class="category-manager-note">Add your own categories, or delete ones you no longer use. At least one category always stays on your shelf.</p><div class="category-add-row"><label class="field"><span>NEW CATEGORY NAME</span><input id="newCategoryName" type="text" maxlength="60" placeholder="e.g. Memoirs"></label><button type="button" class="primary" onclick="addCategoryFromManager()">Add category</button></div><div class="category-manager-list" id="categoryManagerList"></div><div class="dialog-actions"><button type="button" class="secondary" onclick="closeCategoryManager()">Done</button></div></div></div>
 <div class="modal" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle"><div class="dialog"><h3 id="confirmTitle" tabindex="-1">Are you sure?</h3><p id="confirmMessage" style="font:14px/1.5 Arial;color:var(--muted);margin:0 0 6px"></p><div id="confirmChoices" class="confirm-choices" hidden></div><input id="confirmInput" class="confirm-input" type="text" hidden><div id="confirmFields" class="confirm-fields" hidden></div><div class="dialog-actions"><button type="button" class="secondary" id="confirmCancel">Cancel</button><button type="button" class="primary" id="confirmOk">Confirm</button></div></div></div>
 <div class="undo-toast" id="undoToast" hidden><span id="undoToastText"></span><button type="button" onclick="undoRemoveBook()">Undo</button></div>
 <div class="modal" id="modal"><div class="dialog"><button class="close" onclick="closeModal()">×</button><h3 id="modalTitle">Add a book</h3><form id="bookForm" onsubmit="saveBook(event)"><input type="hidden" id="bookId"><label class="field"><span>BOOK TITLE</span><input id="title" required placeholder="e.g. The Culture Map"></label><label class="field"><span>AUTHOR</span><input id="author" placeholder="Author's name"></label><div class="field"><span>BOOK COVER</span><div class="cover-tools"><button type="button" class="secondary" onclick="lookupBookCovers()">Find cover automatically</button><span id="coverLookupStatus" class="cover-status">Search by title and author, then choose the matching edition.</span></div><div id="coverResults" class="cover-results"></div><label class="field"><span>OR PASTE A COVER IMAGE URL</span><input id="coverUrl" type="url" placeholder="https://..."><div id="coverPreview" class="cover-preview"></div></label></div><div class="field"><span>CATEGORIES (SELECT ALL THAT APPLY)</span><div class="category-options" id="categoryOptions"></div></div><label class="field"><span>TOTAL PAGES (optional)</span><input id="totalPages" type="number" min="1" placeholder="e.g. 280"></label><label class="field"><span>STATUS</span><select id="status"><option value="want">Want to read</option><option value="reading">Currently reading</option><option value="completed">Completed</option></select></label><label class="field"><span>YOUR RATING</span><select id="rating"><option value="">Not rated</option><option value="1">★☆☆☆☆ — 1 star</option><option value="2">★★☆☆☆ — 2 stars</option><option value="3">★★★☆☆ — 3 stars</option><option value="4">★★★★☆ — 4 stars</option><option value="5">★★★★★ — 5 stars</option></select></label><label class="field"><span>CURRENT PAGE</span><input id="currentPage" type="number" min="0" value="0"></label><label class="field"><span>STARTED (optional)</span><input id="startedAt" type="date"></label><label class="field"><span>FINISHED (optional)</span><input id="finishedAt" type="date"></label><div class="field" id="focusRow" hidden><span>CURRENT FOCUS</span><p class="focus-note" id="focusStateText"></p><button type="button" class="secondary" id="focusToggleButton" onclick="toggleFocusFromForm()">Set as focus</button></div><div class="dialog-actions"><button type="button" class="remove-book" id="removeBookButton" onclick="removeBookFromForm()" hidden>Remove book</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button><button class="primary" id="saveBookButton" type="submit">Save book</button></div></form></div></div>
@@ -1902,12 +1923,57 @@ const LEGACY_CATEGORY_MAP={
  'history & culture':'History & Culture',
  'career & business':'Business & Entrepreneurship'
 };
+// --- User-managed categories (Ronnie, Dec 2): the category list
+// lives in its own local key, following the focus-book pattern -
+// no Supabase schema change, so the list is local to this device.
+// On first run it seeds from the built-in defaults PLUS any
+// category names already on the stored books, so nothing he has
+// is lost or renamed; after that it is his to add to and delete
+// from (see deleteCategory for the guards).
+const CATEGORIES_KEY='readingShelfCategoriesV1';
+function rawStoredCategoryNames(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(KEY)||'[]');
+  if(!Array.isArray(raw))return[];
+  const names=[];
+  for(const b of raw){
+   let v=b?(b.categories??b.category):null;
+   if(v===null||v===undefined||v==='')continue;
+   if(typeof v==='string'){const t=v.trim();try{const p=JSON.parse(t);v=Array.isArray(p)?p:t.split(/\s*,\s*/);}catch(e){v=t.split(/\s*,\s*/);}}
+   if(!Array.isArray(v))v=[v];
+   for(const item of v){const s=String(item??'').trim().replace(/\s+/g,' ');if(s)names.push(s);}
+  }
+  return names;
+ }catch(e){return[]}
+}
+function seedCategoryList(){
+ const names=[...CATEGORIES],seen=new Set(names.map(c=>c.toLowerCase()));
+ for(const raw of rawStoredCategoryNames()){
+  const lower=raw.toLowerCase();
+  const resolved=LEGACY_CATEGORY_MAP[lower]||CATEGORIES.find(c=>c.toLowerCase()===lower)||raw;
+  if(!seen.has(resolved.toLowerCase())){seen.add(resolved.toLowerCase());names.push(resolved);}
+ }
+ return names;
+}
+let categoryList=(()=>{
+ let stored=null;
+ try{const v=JSON.parse(localStorage.getItem(CATEGORIES_KEY));if(Array.isArray(v))stored=v.map(x=>String(x??'').trim().replace(/\s+/g,' ')).filter(Boolean);}catch(e){}
+ if(stored&&stored.length){
+  const seen=new Set(),out=[];
+  for(const n of stored){const k=n.toLowerCase();if(!seen.has(k)){seen.add(k);out.push(n);}}
+  if(out.length)return out;
+ }
+ const seeded=seedCategoryList();
+ try{localStorage.setItem(CATEGORIES_KEY,JSON.stringify(seeded));}catch(e){}
+ return seeded;
+})();
+function saveCategoryList(){try{localStorage.setItem(CATEGORIES_KEY,JSON.stringify(categoryList));}catch(e){}}
 function normalizeCategory(value){
  const raw=String(value??'').trim().replace(/\s+/g,' ');
  if(!raw)return 'Other';
  const lower=raw.toLowerCase();
  if(LEGACY_CATEGORY_MAP[lower])return LEGACY_CATEGORY_MAP[lower];
- return CATEGORIES.find(category=>category.toLowerCase()===lower)||raw;
+ return categoryList.find(category=>category.toLowerCase()===lower)||raw;
 }
 function parseCategories(value){
  if(value===null||value===undefined||value==='')return ['Other'];
@@ -1923,9 +1989,86 @@ function parseCategories(value){
 function categoryText(book){return parseCategories(book.categories??book.category).join(' · ')}
 function renderCategoryOptions(selected=[]){
  const chosen=new Set(parseCategories(selected));
- $('categoryOptions').innerHTML=CATEGORIES.map(c=>`<label class="category-option"><input type="checkbox" name="bookCategory" value="${esc(c)}" ${chosen.has(c)?'checked':''}><span>${esc(c)}</span></label>`).join('');
+ $('categoryOptions').innerHTML=categoryList.map(c=>`<label class="category-option"><input type="checkbox" name="bookCategory" value="${esc(c)}" ${chosen.has(c)?'checked':''}><span>${esc(c)}</span></label>`).join('');
 }
 function selectedCategories(){return [...document.querySelectorAll('input[name="bookCategory"]:checked')].map(x=>x.value)}
+// Any category found on a book but missing from the managed list
+// is adopted into the list (used at startup and after a cloud
+// load), so a category a book belongs to is always listed,
+// filterable and offered in the book form.
+function mergeCategoriesFromBooks(){
+ let changed=false;const seen=new Set(categoryList.map(c=>c.toLowerCase()));
+ for(const b of books){for(const name of parseCategories(b.categories??b.category)){if(!seen.has(name.toLowerCase())){seen.add(name.toLowerCase());categoryList.push(name);changed=true;}}}
+ if(changed){saveCategoryList();renderCategoryOptions();}
+}
+function categoryBookCount(name){const key=String(name).toLowerCase();return books.filter(b=>parseCategories(b.categories??b.category).some(c=>c.toLowerCase()===key)).length;}
+function renderCategoryManager(){
+ const list=$('categoryManagerList');if(!list)return;
+ list.innerHTML=categoryList.map(name=>{const count=categoryBookCount(name);return `<div class="category-manager-row"><span class="category-manager-name">${esc(name)}</span><span class="category-manager-count">${count} ${count===1?'book':'books'}</span><button type="button" class="mini" data-delete-category="${esc(name)}">Delete</button></div>`;}).join('');
+}
+let categoryManagerWired=false,categoryDialogTrap=null;
+function wireCategoryManager(){
+ if(categoryManagerWired)return;categoryManagerWired=true;
+ $('categoryManagerList').addEventListener('click',e=>{const btn=e.target.closest('button[data-delete-category]');if(btn)deleteCategory(btn.getAttribute('data-delete-category'));});
+ $('newCategoryName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCategoryFromManager();}});
+ $('categoryModal').addEventListener('click',e=>{if(e.target===$('categoryModal'))closeCategoryManager();});
+}
+function openCategoryManager(){
+ wireCategoryManager();
+ renderCategoryManager();
+ const modal=$('categoryModal');
+ modal.classList.add('show');
+ if(categoryDialogTrap)releaseDialogFocus(categoryDialogTrap);
+ categoryDialogTrap=trapDialogFocus(modal,()=>modal.classList.contains('show'),()=>closeCategoryManager());
+ const input=$('newCategoryName');if(input)setTimeout(()=>input.focus(),0);
+}
+function closeCategoryManager(){
+ $('categoryModal').classList.remove('show');
+ if(categoryDialogTrap){releaseDialogFocus(categoryDialogTrap);categoryDialogTrap=null;}
+}
+async function addCategoryFromManager(){
+ const input=$('newCategoryName');
+ const raw=String(input.value||'').trim().replace(/\s+/g,' ');
+ if(!raw){await showNotice('Name needed','Type a name for the new category first.');input.focus();return;}
+ const name=normalizeCategory(raw);
+ if(categoryList.some(c=>c.toLowerCase()===name.toLowerCase())){await showNotice('Already there','“'+name+'” is already one of your categories.');input.focus();return;}
+ categoryList.push(name);
+ saveCategoryList();
+ input.value='';
+ renderCategoryOptions();
+ renderCategoryManager();
+ render();
+ message('Category “'+name+'” added.');
+ input.focus();
+}
+async function deleteCategory(name){
+ const target=categoryList.find(c=>c.toLowerCase()===String(name).toLowerCase());
+ if(!target)return;
+ // Guard 1: at least one category must always exist.
+ if(categoryList.length<=1){await showNotice('One category must stay','Your shelf needs at least one category, so the last one cannot be deleted. Add another category first if you want to replace this one.');return;}
+ const affected=books.filter(b=>parseCategories(b.categories??b.category).some(c=>c.toLowerCase()===target.toLowerCase()));
+ if(affected.length){
+  // Guard 2: books are assigned - warn, with the count, and
+  // require an explicit confirm before anything changes.
+  const ok=await askConfirm('Delete this category?',affected.length+' '+(affected.length===1?'book is':'books are')+' in “'+target+'”. Those books will be unassigned from “'+target+'” - they keep their other categories, and a book left with none shows as Other. Delete “'+target+'” anyway?','Delete category');
+  if(!ok)return;
+ }else{
+  // Guard 3: no books assigned - it simply deletes, with the
+  // standard confirm and no book warning.
+  const ok=await askConfirm('Delete this category?','No books are in “'+target+'”. Delete it?','Delete category');
+  if(!ok)return;
+ }
+ for(const b of affected){b.categories=parseCategories(b.categories??b.category).filter(c=>c.toLowerCase()!==target.toLowerCase());}
+ categoryList=categoryList.filter(c=>c.toLowerCase()!==target.toLowerCase());
+ saveCategoryList();
+ selectedCategoryFilters=selectedCategoryFilters.filter(sel=>sel.toLowerCase()!==target.toLowerCase());
+ renderCategoryOptions();
+ renderCategoryManager();
+ render();
+ if(affected.length)await persist();
+ message('Category “'+target+'” deleted.'+(affected.length?' '+affected.length+' '+(affected.length===1?'book was':'books were')+' unassigned from it.':''));
+ const input=$('newCategoryName');if(input)input.focus({preventScroll:true});
+}
 function localDateString(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return `${y}-${m}-${d}`}
 async function recordReadingSession(book,fromPage,toPage,sessionDate=localDateString()){
  const start=Math.max(0,Number(fromPage)||0),end=Math.max(0,Number(toPage)||0),pages=end-start;
@@ -2023,6 +2166,7 @@ let planDayRecords=safeParseObject('readingShelfPlanDaysV1'), selectedPlanDay=lo
 $('goalInput').value=goal;
 if($('settingsGoalInput'))$('settingsGoalInput').value=goal;
 if($('annualBookGoal'))$('annualBookGoal').value=annualBookGoal;
+mergeCategoriesFromBooks();
 renderCategoryOptions();
 $('generalNotes').value=localStorage.getItem('readingShelfNotes')||'';
 // --- Auth: status line, account header, sign-in panel ---
@@ -2303,6 +2447,7 @@ async function loadCloudData(){
     const localById=new Map(books.map(b=>[String(b.id),b]));
     books=remoteBooks.map(r=>({id:r.id,title:r.title,author:r.author||'',categories:parseCategories(r.category),totalPages:r.page_count||0,currentPage:r.current_page||0,status:r.status==='want-to-read'?'want':r.status,notes:r.notes||'',rating:r.rating??null,coverUrl:r.cover_url||'',completedAt:r.completed_at||null,startedAt:localById.get(String(r.id))?.startedAt||r.started_at||null}));
     localStorage.setItem(KEY,JSON.stringify(books));
+    mergeCategoriesFromBooks();
    }else if(Array.isArray(remoteBooks)&&remoteBooks.length===0){
     warnings.push('The cloud returned no books. Your local shelf was kept.');
    }
@@ -2855,7 +3000,7 @@ function render(){
  const bookCats=b=>parseCategories(b.categories??b.category).map(value=>String(value).toLowerCase());
  const matchesCats=(b,selected)=>selected.every(sel=>bookCats(b).includes(String(sel).toLowerCase()));
  const matchesStats=(b,selected)=>!selected.length||selected.includes(statusKey(b.status));
- const allCategoryNames=[...new Set(books.flatMap(book=>parseCategories(book.categories??book.category)))].sort((a,b)=>a.localeCompare(b));
+ const allCategoryNames=categoryList.slice().sort((a,b)=>a.localeCompare(b));
  selectedCategoryFilters=selectedCategoryFilters.filter(sel=>allCategoryNames.some(name=>name.toLowerCase()===String(sel).toLowerCase()));
  selectedStatusFilters=selectedStatusFilters.filter(sel=>books.some(b=>statusKey(b.status)===sel));
  const statusOptions=[{key:'want',label:'Want to read',countId:'filterCountWant'},{key:'reading',label:'Reading',countId:'filterCountReading'},{key:'completed',label:'Completed',countId:'filterCountCompleted'}];
@@ -3010,7 +3155,7 @@ async function exportExcel(){
  const bookSheet=XLSX.utils.json_to_sheet(rows);
  bookSheet['!cols']=[{wch:34},{wch:24},{wch:42},{wch:19},{wch:14},{wch:14},{wch:17},{wch:14},{wch:13},{wch:45}];
  rows.forEach((row,index)=>{if(row.Progress!==''){const cell=XLSX.utils.encode_cell({r:index+1,c:7});if(bookSheet[cell])bookSheet[cell].z='0%'}});
- const categoryRows=CATEGORIES.map(category=>{
+ const categoryRows=categoryList.map(category=>{
   const matching=books.filter(b=>parseCategories(b.categories??b.category).includes(category));
   return {'Category':category,'Book Count':matching.length,'Completed':matching.filter(b=>b.status==='completed').length,'Currently Reading':matching.filter(b=>b.status==='reading').length,'Want to Read':matching.filter(b=>b.status==='want').length};
  }).filter(row=>row['Book Count']>0);
