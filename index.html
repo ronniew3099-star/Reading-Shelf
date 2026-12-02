@@ -1605,6 +1605,22 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .kind-slot .reading-info p{margin:0 0 6px}
 .kind-next-tag{font:600 11px Arial;color:var(--green);background:var(--green2);border-radius:5px;padding:7px 9px}
 @media(max-width:640px){.kind-slots{grid-template-columns:1fr}}
+/* ===== 21. Book status: owned / borrowed (Ronnie, Dec 2) ===== */
+/* The Library gains a first section, "Book status": All books /
+   Owned / Borrowed tiles above Reading status, filtering the
+   collection like the other tile sections. Ownership is not a
+   books-table column: it lives in a local map keyed by book id
+   and syncs through reading_settings.app_state, exactly like
+   the Learning / Leisure tags (see bookSources below). Borrowed
+   books carry a small badge on their card and details page,
+   with the due date when one is set; an overdue borrowed book
+   says so plainly in the site's burgundy. */
+#sourceOverview{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:640px){#sourceOverview{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#sourceOverview .category-tile{padding:8px}}
+.book-source-line{margin-top:5px}
+.borrowed-badge{display:inline-block;font:600 11px Arial;color:var(--green);background:var(--green2);border-radius:5px;padding:2px 7px;vertical-align:1px}
+.due-text{font:11px Arial;color:var(--muted)}
+.due-overdue{font:600 11px Arial;color:var(--burgundy)}
 </style>
 </head>
 <body>
@@ -1668,6 +1684,10 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 </section>
 <section id="libraryView" class="app-view" hidden>
 <div class="section-head head-bar"><h3>My bookshelf</h3><span id="bookCount">0 of 0 books displayed</span></div>
+<div class="library-panel panel-source">
+<div class="section-head"><h3>Book status</h3><span>Owned or borrowed</span></div>
+<div class="category-overview" id="sourceOverview" aria-label="Select owned or borrowed books"></div>
+</div>
 <div class="library-panel panel-status">
 <div class="section-head"><h3>Reading status</h3><span>Choose a status</span></div>
 <div class="category-overview" id="statusOverview" aria-label="Select a reading status"></div>
@@ -1826,7 +1846,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 <div class="modal" id="categoryModal" role="dialog" aria-modal="true" aria-labelledby="categoryManagerTitle"><div class="dialog"><button class="close" onclick="closeCategoryManager()" aria-label="Close category manager">×</button><h3 id="categoryManagerTitle">Manage categories</h3><p class="category-manager-note">Add your own categories, or delete ones you no longer use. At least one category always stays on your shelf.</p><div class="category-add-row"><label class="field"><span>NEW CATEGORY NAME</span><input id="newCategoryName" type="text" maxlength="60" placeholder="e.g. Memoirs"></label><button type="button" class="primary" onclick="addCategoryFromManager()">Add category</button></div><div class="category-manager-list" id="categoryManagerList"></div><div class="dialog-actions"><button type="button" class="secondary" onclick="closeCategoryManager()">Done</button></div></div></div>
 <div class="modal" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle"><div class="dialog"><h3 id="confirmTitle" tabindex="-1">Are you sure?</h3><p id="confirmMessage" style="font:14px/1.5 Arial;color:var(--muted);margin:0 0 6px"></p><div id="confirmChoices" class="confirm-choices" hidden></div><input id="confirmInput" class="confirm-input" type="text" hidden><div id="confirmFields" class="confirm-fields" hidden></div><div class="dialog-actions"><button type="button" class="secondary" id="confirmCancel">Cancel</button><button type="button" class="primary" id="confirmOk">Confirm</button></div></div></div>
 <div class="undo-toast" id="undoToast" hidden><span id="undoToastText"></span><button type="button" onclick="undoRemoveBook()">Undo</button></div>
-<div class="modal" id="modal"><div class="dialog"><button class="close" onclick="closeModal()">×</button><h3 id="modalTitle">Add a book</h3><form id="bookForm" onsubmit="saveBook(event)"><input type="hidden" id="bookId"><label class="field"><span>BOOK TITLE</span><input id="title" required placeholder="e.g. The Culture Map"></label><label class="field"><span>AUTHOR</span><input id="author" placeholder="Author's name"></label><div class="field"><span>BOOK COVER</span><div class="cover-tools"><button type="button" class="secondary" onclick="lookupBookCovers()">Find cover automatically</button><span id="coverLookupStatus" class="cover-status">Search by title and author, then choose the matching edition.</span></div><div id="coverResults" class="cover-results"></div><label class="field"><span>OR PASTE A COVER IMAGE URL</span><input id="coverUrl" type="url" placeholder="https://..."><div id="coverPreview" class="cover-preview"></div></label></div><div class="field"><span>CATEGORIES (SELECT ALL THAT APPLY)</span><div class="category-options" id="categoryOptions"></div></div><label class="field"><span>TOTAL PAGES (optional)</span><input id="totalPages" type="number" min="1" placeholder="e.g. 280"></label><label class="field"><span>STATUS</span><select id="status"><option value="want">Want to read</option><option value="reading">Currently reading</option><option value="completed">Completed</option></select></label><label class="field"><span>READING KIND</span><select id="bookKindSelect"><option value="">Not tagged</option><option value="learning">Learning</option><option value="leisure">Leisure</option></select></label><label class="field"><span>YOUR RATING</span><select id="rating"><option value="">Not rated</option><option value="1">★☆☆☆☆ — 1 star</option><option value="2">★★☆☆☆ — 2 stars</option><option value="3">★★★☆☆ — 3 stars</option><option value="4">★★★★☆ — 4 stars</option><option value="5">★★★★★ — 5 stars</option></select></label><label class="field"><span>CURRENT PAGE</span><input id="currentPage" type="number" min="0" value="0"></label><label class="field"><span>STARTED (optional)</span><input id="startedAt" type="date"></label><label class="field"><span>FINISHED (optional)</span><input id="finishedAt" type="date"></label><div class="field" id="focusRow" hidden><span>CURRENT FOCUS</span><p class="focus-note" id="focusStateText"></p><button type="button" class="secondary" id="focusToggleButton" onclick="toggleFocusFromForm()">Set as focus</button></div><div class="dialog-actions"><button type="button" class="remove-book" id="removeBookButton" onclick="removeBookFromForm()" hidden>Remove book</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button><button class="primary" id="saveBookButton" type="submit">Save book</button></div></form></div></div>
+<div class="modal" id="modal"><div class="dialog"><button class="close" onclick="closeModal()">×</button><h3 id="modalTitle">Add a book</h3><form id="bookForm" onsubmit="saveBook(event)"><input type="hidden" id="bookId"><label class="field"><span>BOOK TITLE</span><input id="title" required placeholder="e.g. The Culture Map"></label><label class="field"><span>AUTHOR</span><input id="author" placeholder="Author's name"></label><div class="field"><span>BOOK COVER</span><div class="cover-tools"><button type="button" class="secondary" onclick="lookupBookCovers()">Find cover automatically</button><span id="coverLookupStatus" class="cover-status">Search by title and author, then choose the matching edition.</span></div><div id="coverResults" class="cover-results"></div><label class="field"><span>OR PASTE A COVER IMAGE URL</span><input id="coverUrl" type="url" placeholder="https://..."><div id="coverPreview" class="cover-preview"></div></label></div><div class="field"><span>CATEGORIES (SELECT ALL THAT APPLY)</span><div class="category-options" id="categoryOptions"></div></div><label class="field"><span>TOTAL PAGES (optional)</span><input id="totalPages" type="number" min="1" placeholder="e.g. 280"></label><label class="field"><span>STATUS</span><select id="status"><option value="want">Want to read</option><option value="reading">Currently reading</option><option value="completed">Completed</option></select></label><label class="field"><span>READING KIND</span><select id="bookKindSelect"><option value="">Not tagged</option><option value="learning">Learning</option><option value="leisure">Leisure</option></select></label><label class="field"><span>OWNED OR BORROWED</span><select id="bookSourceSelect" onchange="toggleSourceDueField()"><option value="owned">Owned</option><option value="borrowed">Borrowed</option></select></label><label class="field" id="sourceDueRow" hidden><span>DUE DATE (BORROWED BOOKS)</span><input id="sourceDueDate" type="date"></label><label class="field"><span>YOUR RATING</span><select id="rating"><option value="">Not rated</option><option value="1">★☆☆☆☆ — 1 star</option><option value="2">★★☆☆☆ — 2 stars</option><option value="3">★★★☆☆ — 3 stars</option><option value="4">★★★★☆ — 4 stars</option><option value="5">★★★★★ — 5 stars</option></select></label><label class="field"><span>CURRENT PAGE</span><input id="currentPage" type="number" min="0" value="0"></label><label class="field"><span>STARTED (optional)</span><input id="startedAt" type="date"></label><label class="field"><span>FINISHED (optional)</span><input id="finishedAt" type="date"></label><div class="field" id="focusRow" hidden><span>CURRENT FOCUS</span><p class="focus-note" id="focusStateText"></p><button type="button" class="secondary" id="focusToggleButton" onclick="toggleFocusFromForm()">Set as focus</button></div><div class="dialog-actions"><button type="button" class="remove-book" id="removeBookButton" onclick="removeBookFromForm()" hidden>Remove book</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button><button class="primary" id="saveBookButton" type="submit">Save book</button></div></form></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 function setHeaderMenuOpen(open,returnFocus){
@@ -1961,7 +1981,7 @@ const LEGACY_CATEGORY_MAP={
 // tags started out device-local (their own local keys, kept
 // below as the offline cache). They now also live in the
 // reading_settings.app_state jsonb column as one bundle -
-// {focusBookId, categories, bookKinds} - so they follow him
+// {focusBookId, categories, bookKinds, bookSources} - so they follow him
 // across devices. On every cloud load the bundle is merged
 // with this device's copy WITHOUT losing data: categories are
 // unioned (book categories too, per the build 1 adoption
@@ -1975,9 +1995,9 @@ const LEGACY_CATEGORY_MAP={
 // notes, just as his goal / notes saves send only their own
 // columns and can never erase this bundle.
 let appStateSyncReady=false,appStateSaveTimer=null,appStateSaveInFlight=false,appStateSavePending=false;
-function currentAppStateBundle(){return {focusBookId:focusBookId||'',categories:categoryList.slice(),bookKinds:Object.assign({},bookKinds)}}
+function currentAppStateBundle(){return {focusBookId:focusBookId||'',categories:categoryList.slice(),bookKinds:Object.assign({},bookKinds),bookSources:sanitizeBookSources(bookSources)}}
 function sanitizeAppState(raw){
- const out={focusBookId:'',categories:[],bookKinds:{}};
+ const out={focusBookId:'',categories:[],bookKinds:{},bookSources:{}};
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
  if(typeof raw.focusBookId==='string')out.focusBookId=raw.focusBookId;
  if(Array.isArray(raw.categories)){
@@ -1987,6 +2007,7 @@ function sanitizeAppState(raw){
  if(raw.bookKinds&&typeof raw.bookKinds==='object'&&!Array.isArray(raw.bookKinds)){
   for(const k of Object.keys(raw.bookKinds)){if(raw.bookKinds[k]==='learning'||raw.bookKinds[k]==='leisure')out.bookKinds[String(k)]=raw.bookKinds[k];}
  }
+ out.bookSources=sanitizeBookSources(raw.bookSources);
  return out;
 }
 async function saveAppStateToCloud(){
@@ -1996,9 +2017,9 @@ async function saveAppStateToCloud(){
  let ok=true;
  try{
   const {error}=await db.from('reading_settings').upsert({user_id:currentUser.id,app_state:currentAppStateBundle()});
-  if(error){ok=false;noteSyncProblem('settings','Focus book, categories and tags could not sync: '+error.message);}
+  if(error){ok=false;noteSyncProblem('settings','Focus book, categories, tags and borrowed books could not sync: '+error.message);}
   else noteSyncSuccess('settings');
- }catch(err){ok=false;noteSyncProblem('settings','Focus book, categories and tags could not sync: '+((err&&err.message)||'unavailable'));}
+ }catch(err){ok=false;noteSyncProblem('settings','Focus book, categories, tags and borrowed books could not sync: '+((err&&err.message)||'unavailable'));}
  appStateSaveInFlight=false;
  if(appStateSavePending){appStateSavePending=false;return saveAppStateToCloud();}
  return ok;
@@ -2027,6 +2048,10 @@ async function mergeAppStateFromCloud(rawCloud){
   // conflict (his phone is the source of truth today).
   bookKinds=Object.assign({},cloud.bookKinds,bookKinds);
   saveBookKinds();
+  // Borrowed books: union per book, this device wins a direct
+  // conflict - the same rule as the tags.
+  bookSources=Object.assign({},cloud.bookSources,bookSources);
+  saveBookSources();
   // Focus book: the cloud value when one is set, else local.
   if(cloud.focusBookId)focusBookId=cloud.focusBookId;
   try{localStorage.setItem('readingShelfFocusBookV1',focusBookId||'');}catch(e){}
@@ -2102,6 +2127,56 @@ function saveBookKinds(){try{localStorage.setItem(BOOK_KINDS_KEY,JSON.stringify(
 function bookKind(b){return b?bookKinds[String(b.id)]||'':''}
 function bookKindLabel(b){const k=bookKind(b);return k==='learning'?'Learning':k==='leisure'?'Leisure':''}
 function setBookKind(id,kind){const key=String(id);if(kind==='learning'||kind==='leisure')bookKinds[key]=kind;else delete bookKinds[key];saveBookKinds()}
+// --- Owned / borrowed (Ronnie, Dec 2): a book can be marked
+// Borrowed (a library book) instead of Owned, and a borrowed
+// book can carry a due date. The books table is fixed-column,
+// so ownership lives in its own local key keyed by book id,
+// following the focus-book, categories and tags pattern. Only
+// borrowed books get an entry; no entry means Owned, so every
+// existing book stays Owned until he marks it in the add /
+// edit form. The local key is the offline cache: the map also
+// syncs across devices through reading_settings.app_state
+// (see the app-state sync block above).
+const BOOK_SOURCES_KEY='readingShelfBookSourcesV1';
+function sanitizeBookSources(raw){
+ const out={};
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
+ for(const k of Object.keys(raw)){
+  const v=raw[k];
+  if(!v||typeof v!=='object'||v.source!=='borrowed')continue;
+  const d=typeof v.dueDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v.dueDate)?v.dueDate:null;
+  out[String(k)]={source:'borrowed',dueDate:d};
+ }
+ return out;
+}
+let bookSources=(()=>{try{return sanitizeBookSources(JSON.parse(localStorage.getItem(BOOK_SOURCES_KEY)));}catch(e){return{};}})();
+function saveBookSources(){try{localStorage.setItem(BOOK_SOURCES_KEY,JSON.stringify(bookSources));}catch(e){}queueAppStateSave();}
+function bookSource(b){return b?bookSources[String(b.id)]||null:null}
+function isBorrowed(b){return !!bookSource(b)}
+function setBookSource(id,source,dueDate){
+ const key=String(id);
+ if(source==='borrowed'){
+  const d=String(dueDate||'').trim();
+  bookSources[key]={source:'borrowed',dueDate:/^\d{4}-\d{2}-\d{2}$/.test(d)?d:null};
+ }else delete bookSources[key];
+ saveBookSources();
+}
+function bookDueInfo(b){
+ const entry=bookSource(b);
+ if(!entry)return null;
+ const dueDate=entry.dueDate||null;
+ const overdue=!!(dueDate&&dueDate<localDateString()&&statusKey(b.status)!=='completed');
+ return {dueDate,overdue};
+}
+function dueShort(value){const d=new Date(String(value)+'T12:00:00');return isNaN(d)?String(value):d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+function borrowedLineHTML(b){
+ if(!isBorrowed(b))return '';
+ const info=bookDueInfo(b);
+ if(info&&info.overdue)return `<p class="book-source-line"><span class="borrowed-badge">Borrowed</span> <span class="due-overdue">Overdue · due ${esc(dueShort(info.dueDate))}</span></p>`;
+ if(info&&info.dueDate)return `<p class="book-source-line"><span class="borrowed-badge">Borrowed</span> <span class="due-text">Due ${esc(dueShort(info.dueDate))}</span></p>`;
+ return `<p class="book-source-line"><span class="borrowed-badge">Borrowed</span></p>`;
+}
+function toggleSourceDueField(){const row=$('sourceDueRow');if(row)row.hidden=$('bookSourceSelect').value!=='borrowed'}
 function normalizeCategory(value){
  const raw=String(value??'').trim().replace(/\s+/g,' ');
  if(!raw)return 'Other';
@@ -2365,7 +2440,8 @@ function scrollBehavior(){return window.matchMedia('(prefers-reduced-motion: red
 // --- In-app dialogs (replaces native confirm()/prompt()/alert(), which some
 // browsers auto-dismiss, silently aborting the action) ---
 let librarySearch='';
-let lastRemovedBook=null,lastRemovedIndex=-1,lastRemovedBookKind='';
+let selectedSourceFilter='all';
+let lastRemovedBook=null,lastRemovedIndex=-1,lastRemovedBookKind='',lastRemovedBookSource=null;
 let lastAuthUserId=null;
 function fmtDate(value){
  if(!value)return '';
@@ -2454,14 +2530,15 @@ function showUndoToast(text){
  $('undoToastText').textContent=text;
  toast.hidden=false;
  clearTimeout(showUndoToast._t);
- showUndoToast._t=setTimeout(()=>{toast.hidden=true;lastRemovedBook=null;lastRemovedIndex=-1;lastRemovedBookKind='';},8000);
+ showUndoToast._t=setTimeout(()=>{toast.hidden=true;lastRemovedBook=null;lastRemovedIndex=-1;lastRemovedBookKind='';lastRemovedBookSource=null;},8000);
 }
 async function undoRemoveBook(){
  if(!lastRemovedBook)return;
  const index=lastRemovedIndex>=0?Math.min(lastRemovedIndex,books.length):books.length;
  books.splice(index,0,lastRemovedBook);
  if(lastRemovedBookKind)setBookKind(lastRemovedBook.id,lastRemovedBookKind);
- lastRemovedBook=null;lastRemovedIndex=-1;lastRemovedBookKind='';
+ if(lastRemovedBookSource)setBookSource(lastRemovedBook.id,'borrowed',lastRemovedBookSource.dueDate);
+ lastRemovedBook=null;lastRemovedIndex=-1;lastRemovedBookKind='';lastRemovedBookSource=null;
  $('undoToast').hidden=true;
  await persist();
  message('Book restored.');
@@ -2604,7 +2681,7 @@ async function loadCloudData(){
    // cloud copy with this device's, never losing either side,
    // then write the merged bundle back so both converge.
    const appStateSaved=await mergeAppStateFromCloud(settings?settings.app_state:null);
-   if(!appStateSaved)warnings.push('Focus book, categories and tags could not sync. Your on-device copies were kept.');
+   if(!appStateSaved)warnings.push('Focus book, categories, tags and borrowed books could not sync. Your on-device copies were kept.');
   }else{
    // The settings read failed, so the cloud bundle's state is
    // unknown: leave this device's app state completely
@@ -2663,7 +2740,7 @@ async function loadCloudData(){
   else message('Cloud sync is active. Your books, history, and notes are loaded.');
  }
 }
-async function persist(){localStorage.setItem(KEY,JSON.stringify(books));render();if(!currentUser)return;try{for(let i=0;i<books.length;i++){const b=books[i],isUuid=typeof b.id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(b.id);const payload={user_id:currentUser.id,title:b.title,author:b.author||null,category:JSON.stringify(parseCategories(b.categories??b.category)),page_count:b.totalPages||null,current_page:b.currentPage||0,status:b.status==='want'?'want-to-read':b.status,notes:b.notes||null,rating:b.rating||null,cover_url:b.coverUrl||null,completed_at:b.completedAt||null};if(isUuid){const {error}=await db.from('books').update(payload).eq('id',b.id);if(error)throw error}else{const {data,error}=await db.from('books').insert(payload).select('id').single();if(error)throw error;const previousId=String(b.id);books[i].id=data.id;if(bookKinds[previousId]){bookKinds[String(data.id)]=bookKinds[previousId];delete bookKinds[previousId];saveBookKinds()}}}localStorage.setItem(KEY,JSON.stringify(books));noteSyncSuccess('books');message('Saved to your cloud shelf.')}catch(err){noteSyncProblem('books','Could not save to cloud: '+err.message);message('Could not save to cloud: '+err.message,true)}}
+async function persist(){localStorage.setItem(KEY,JSON.stringify(books));render();if(!currentUser)return;try{for(let i=0;i<books.length;i++){const b=books[i],isUuid=typeof b.id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(b.id);const payload={user_id:currentUser.id,title:b.title,author:b.author||null,category:JSON.stringify(parseCategories(b.categories??b.category)),page_count:b.totalPages||null,current_page:b.currentPage||0,status:b.status==='want'?'want-to-read':b.status,notes:b.notes||null,rating:b.rating||null,cover_url:b.coverUrl||null,completed_at:b.completedAt||null};if(isUuid){const {error}=await db.from('books').update(payload).eq('id',b.id);if(error)throw error}else{const {data,error}=await db.from('books').insert(payload).select('id').single();if(error)throw error;const previousId=String(b.id);books[i].id=data.id;if(bookKinds[previousId]){bookKinds[String(data.id)]=bookKinds[previousId];delete bookKinds[previousId];saveBookKinds()}if(bookSources[previousId]){bookSources[String(data.id)]=bookSources[previousId];delete bookSources[previousId];saveBookSources()}}}localStorage.setItem(KEY,JSON.stringify(books));noteSyncSuccess('books');message('Saved to your cloud shelf.')}catch(err){noteSyncProblem('books','Could not save to cloud: '+err.message);message('Could not save to cloud: '+err.message,true)}}
 async function saveGoal(){
  goal=Math.max(1,Number($('goalInput').value)||5);
  $('goalInput').value=goal;if($('settingsGoalInput'))$('settingsGoalInput').value=goal;
@@ -3092,7 +3169,7 @@ function bookCardHTML(b){
  const st=statusKey(b.status);
  const action=st==='completed'?`<button class="mini" onclick="startBook('${b.id}')">Read again</button>`:st==='reading'?`<button class="mini" onclick="editBook('${b.id}')">Update</button>`:`<button class="mini" onclick="startBook('${b.id}')">Start reading</button>`;
  const progress=b.totalPages?`<div class="progress"><div style="width:${pct(b)}%"></div></div><p style="margin-top:5px">Page ${b.currentPage||0} of ${b.totalPages} · ${pct(b)}% complete</p>`:`<p style="margin-top:5px">Page ${b.currentPage||0} · total pages not set</p>`;
- return `<article class="book"><button type="button" class="cover-button" onclick="openBookDetails('${b.id}')" aria-label="View details for ${esc(b.title)}">${coverHTML(b)}</button><div class="book-details" style="min-width:0;flex:1"><h4><button type="button" class="book-title-button" data-book-id="${esc(b.id)}" onclick="openBookDetails('${b.id}')" aria-label="View details for ${esc(b.title)}">${esc(b.title)}</button></h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p>${ratingStaticHTML(b.rating)}${progress}<div class="book-actions">${action}<button class="mini" onclick="editBook('${b.id}')">Edit</button></div></div></article>`;
+ return `<article class="book"><button type="button" class="cover-button" onclick="openBookDetails('${b.id}')" aria-label="View details for ${esc(b.title)}">${coverHTML(b)}</button><div class="book-details" style="min-width:0;flex:1"><h4><button type="button" class="book-title-button" data-book-id="${esc(b.id)}" onclick="openBookDetails('${b.id}')" aria-label="View details for ${esc(b.title)}">${esc(b.title)}</button></h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p>${borrowedLineHTML(b)}${ratingStaticHTML(b.rating)}${progress}<div class="book-actions">${action}<button class="mini" onclick="editBook('${b.id}')">Edit</button></div></div></article>`;
 }
 let detailsBookId='';
 const DETAILS_SESSIONS_PAGE_SIZE=10;
@@ -3128,7 +3205,7 @@ function renderBookDetails(){
  const detailsQuotes=knowledgeQuotes.filter(q=>String(q.bookId)===String(b.id)).sort((a,c)=>String(c.createdAt||'').localeCompare(String(a.createdAt||'')));
  const previewQuotes=detailsQuotes.slice(0,3).map(q=>`<blockquote class="knowledge-preview-quote">“${esc(q.quoteText)}”${q.pageReference?' · p. '+esc(q.pageReference):''}</blockquote>`).join('')+(detailsQuotes.length>3?`<p class="knowledge-preview-more">And ${detailsQuotes.length-3} more saved quote${detailsQuotes.length-3===1?'':'s'} — open Knowledge to see them all.</p>`:'');
  const knowledgePreview=hasKnowledge?`<div class="knowledge-preview">${previewSections}${previewQuotes}</div>`:'<p>No notes or quotes saved for this book yet.</p>';
- wrap.innerHTML=`<div class="book-details-panel"><div class="book-details-main">${coverHTML(b)}<div class="book-details-info"><h3 id="bookDetailsTitle" tabindex="-1">${esc(b.title)}</h3><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}${bookKindLabel(b)?' · '+bookKindLabel(b):''}</p><p>Status: ${esc(statusLabel(b.status))}</p>${ratingStaticHTML(b.rating)}${progress}${dates}${quickBox}<div class="book-actions">${action}<button class="mini" onclick="editBook('${b.id}')">Edit</button></div></div></div><div class="book-details-section"><h4>Reading sessions</h4>${sessionRows}${sessionsPager}${pastLogForm}</div><div class="book-details-section"><h4>Reading plan</h4><p>${plansLine}</p></div><div class="book-details-section"><h4>Knowledge</h4>${knowledgePreview}<div class="book-actions"><button class="mini" onclick="openBookInKnowledge('${b.id}')">Open in Knowledge</button></div><h4 style="margin-top:16px">Add a quote</h4><div class="quote-form"><textarea id="detailsQuoteText" placeholder="Write or paste the quotation…" aria-label="Quotation"></textarea><input id="detailsQuotePage" type="text" placeholder="Page / location" aria-label="Page reference"><input id="detailsQuoteNote" type="text" placeholder="Your note about this quote" aria-label="Personal note" style="grid-column:1/-1"></div><button class="primary" type="button" onclick="addDetailsQuote()">Save quote</button></div></div>`;
+ wrap.innerHTML=`<div class="book-details-panel"><div class="book-details-main">${coverHTML(b)}<div class="book-details-info"><h3 id="bookDetailsTitle" tabindex="-1">${esc(b.title)}</h3><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}${bookKindLabel(b)?' · '+bookKindLabel(b):''}</p><p>Status: ${esc(statusLabel(b.status))}</p>${borrowedLineHTML(b)}${ratingStaticHTML(b.rating)}${progress}${dates}${quickBox}<div class="book-actions">${action}<button class="mini" onclick="editBook('${b.id}')">Edit</button></div></div></div><div class="book-details-section"><h4>Reading sessions</h4>${sessionRows}${sessionsPager}${pastLogForm}</div><div class="book-details-section"><h4>Reading plan</h4><p>${plansLine}</p></div><div class="book-details-section"><h4>Knowledge</h4>${knowledgePreview}<div class="book-actions"><button class="mini" onclick="openBookInKnowledge('${b.id}')">Open in Knowledge</button></div><h4 style="margin-top:16px">Add a quote</h4><div class="quote-form"><textarea id="detailsQuoteText" placeholder="Write or paste the quotation…" aria-label="Quotation"></textarea><input id="detailsQuotePage" type="text" placeholder="Page / location" aria-label="Page reference"><input id="detailsQuoteNote" type="text" placeholder="Your note about this quote" aria-label="Personal note" style="grid-column:1/-1"></div><button class="primary" type="button" onclick="addDetailsQuote()">Save quote</button></div></div>`;
 }
 function renderGoalProgress(){
  const el=$('goalProgress');if(!el)return;
@@ -3192,7 +3269,7 @@ function render(){
  renderReadingHistory();
  renderInsights();
  renderGoalProgress();
- $('total').textContent=books.length;
+ $('total').textContent=books.filter(b=>!isBorrowed(b)).length;
  $('readingCount').textContent=books.filter(b=>statusKey(b.status)==='reading').length;
  $('completed').textContent=books.filter(b=>statusKey(b.status)==='completed').length;
  const readingBooks=books.filter(b=>statusKey(b.status)==='reading');
@@ -3217,38 +3294,43 @@ function render(){
  const bookCats=b=>parseCategories(b.categories??b.category).map(value=>String(value).toLowerCase());
  const matchesCats=(b,selected)=>selected.every(sel=>bookCats(b).includes(String(sel).toLowerCase()));
  const matchesStats=(b,selected)=>!selected.length||selected.includes(statusKey(b.status));
+ const matchesSource=b=>selectedSourceFilter==='all'||(selectedSourceFilter==='borrowed'?isBorrowed(b):!isBorrowed(b));
  const allCategoryNames=categoryList.slice().sort((a,b)=>a.localeCompare(b));
  selectedCategoryFilters=selectedCategoryFilters.filter(sel=>allCategoryNames.some(name=>name.toLowerCase()===String(sel).toLowerCase()));
  selectedStatusFilters=selectedStatusFilters.filter(sel=>books.some(b=>statusKey(b.status)===sel));
  const statusOptions=[{key:'want',label:'Want to read',countId:'filterCountWant'},{key:'reading',label:'Reading',countId:'filterCountReading'},{key:'completed',label:'Completed',countId:'filterCountCompleted'}];
- const statusCounts=statusOptions.map(option=>({...option,count:books.filter(b=>statusKey(b.status)===option.key&&matchesCats(b,selectedCategoryFilters)).length}));
- const allStatusCount=books.filter(b=>matchesCats(b,selectedCategoryFilters)).length;
+ const sourceBase=books.filter(b=>matchesStats(b,selectedStatusFilters)&&matchesCats(b,selectedCategoryFilters));
+ const sourceOptions=[{key:'all',label:'All books',countId:'sourceCountAll',count:sourceBase.length},{key:'owned',label:'Owned',countId:'sourceCountOwned',count:sourceBase.filter(b=>!isBorrowed(b)).length},{key:'borrowed',label:'Borrowed',countId:'sourceCountBorrowed',count:sourceBase.filter(b=>isBorrowed(b)).length}];
+ $('sourceOverview').innerHTML=sourceOptions.map(item=>{const selected=selectedSourceFilter===item.key;return `<button type="button" class="category-tile status-tile ${selected?'active':''}" onclick="selectSourceFilter('${item.key}')" aria-pressed="${selected?'true':'false'}"><strong>${item.label}</strong><span><b class="category-number" id="${item.countId}">${item.count}</b> ${item.count===1?'book':'books'}</span></button>`}).join('');
+ const statusCounts=statusOptions.map(option=>({...option,count:books.filter(b=>statusKey(b.status)===option.key&&matchesCats(b,selectedCategoryFilters)&&matchesSource(b)).length}));
+ const allStatusCount=books.filter(b=>matchesCats(b,selectedCategoryFilters)&&matchesSource(b)).length;
  $('statusOverview').innerHTML=`<button type="button" class="category-tile status-tile ${selectedStatusFilters.length?'':'active'}" onclick="selectAllStatuses()" aria-pressed="${selectedStatusFilters.length?'false':'true'}"><strong>All books</strong><span><b class="category-number" id="filterCountAll">${allStatusCount}</b> ${allStatusCount===1?'book':'books'}</span></button>`+statusCounts.map(item=>{const selected=selectedStatusFilters.includes(item.key);const disabled=!selected&&item.count===0;return `<button type="button" class="category-tile status-tile ${selected?'active':''}${disabled?' disabled':''}" onclick="selectStatusFilter('${item.key}')" ${disabled?'disabled':''} aria-pressed="${selected?'true':'false'}"><strong>${item.label}</strong><span><b class="category-number" id="${item.countId}">${item.count}</b> ${item.count===1?'book':'books'}</span></button>`}).join('');
- const categoryCounts=allCategoryNames.map(category=>({category,count:books.filter(b=>matchesStats(b,selectedStatusFilters)&&matchesCats(b,selectedCategoryFilters.filter(sel=>sel.toLowerCase()!==category.toLowerCase()))&&bookCats(b).includes(category.toLowerCase())).length}));
+ const categoryCounts=allCategoryNames.map(category=>({category,count:books.filter(b=>matchesStats(b,selectedStatusFilters)&&matchesSource(b)&&matchesCats(b,selectedCategoryFilters.filter(sel=>sel.toLowerCase()!==category.toLowerCase()))&&bookCats(b).includes(category.toLowerCase())).length}));
  $('categoryOverview').innerHTML=categoryCounts.length
  ? categoryCounts.map(item=>{const checked=selectedCategoryFilters.some(value=>value.toLowerCase()===item.category.toLowerCase());const disabled=!checked&&item.count===0;return `<label class="category-tile ${checked?'active':''}${disabled?' disabled':''}"><input class="category-check" type="checkbox" value="${esc(item.category)}" ${checked?'checked':''} ${disabled?'disabled':''} onchange="toggleCategoryFilter(this.value,this.checked)"><strong>${esc(item.category)}</strong><span><b class="category-number">${item.count}</b> ${item.count===1?'book':'books'}</span></label>`}).join('')
  : '<div class="empty">No books yet. Add a book to start your shelf.</div>';
- const shown=books.filter(b=>matchesStats(b,selectedStatusFilters)&&matchesCats(b,selectedCategoryFilters)).filter(b=>!librarySearch||((b.title||'')+' '+(b.author||'')).toLowerCase().includes(librarySearch));
+ const shown=books.filter(b=>matchesStats(b,selectedStatusFilters)&&matchesCats(b,selectedCategoryFilters)&&matchesSource(b)).filter(b=>!librarySearch||((b.title||'')+' '+(b.author||'')).toLowerCase().includes(librarySearch));
  $('bookCount').textContent=`${shown.length} of ${books.length} books displayed`;
- $('categoryResultCount').textContent=(selectedCategoryFilters.length||selectedStatusFilters.length)?[selectedCategoryFilters.length?selectedCategoryFilters.length+(selectedCategoryFilters.length===1?' category':' categories')+' selected':null,selectedStatusFilters.length?selectedStatusFilters.map(sel=>({want:'Want to read',reading:'Reading',completed:'Completed'}[sel])).join(', '):null].filter(Boolean).join(' · '):'Showing all books';
- $('clearCategorySelection').disabled=selectedCategoryFilters.length===0&&selectedStatusFilters.length===0;
+ $('categoryResultCount').textContent=(selectedCategoryFilters.length||selectedStatusFilters.length||selectedSourceFilter!=='all')?[selectedSourceFilter!=='all'?(selectedSourceFilter==='borrowed'?'Borrowed':'Owned'):null,selectedCategoryFilters.length?selectedCategoryFilters.length+(selectedCategoryFilters.length===1?' category':' categories')+' selected':null,selectedStatusFilters.length?selectedStatusFilters.map(sel=>({want:'Want to read',reading:'Reading',completed:'Completed'}[sel])).join(', '):null].filter(Boolean).join(' · '):'Showing all books';
+ $('clearCategorySelection').disabled=selectedCategoryFilters.length===0&&selectedStatusFilters.length===0&&selectedSourceFilter==='all';
  const booksPerPage=libraryBooksPerPage();
  const totalPages=Math.max(1,Math.ceil(shown.length/booksPerPage));
  libraryBooksPage=Math.min(libraryBooksPage,totalPages);
  const start=(libraryBooksPage-1)*booksPerPage;
  const pageBooks=shown.slice(start,start+booksPerPage);
- $('books').innerHTML=shown.length?pageBooks.map(bookCardHTML).join(''):(librarySearch?'<div class="empty">No books match your search. Try another title or author.</div>':'<div class="empty">No books match these filters. Try another category or clear your selection.</div>');
+ $('books').innerHTML=shown.length?pageBooks.map(bookCardHTML).join(''):(librarySearch?'<div class="empty">No books match your search. Try another title or author.</div>':selectedSourceFilter==='borrowed'&&!books.some(b=>isBorrowed(b))?'<div class="empty">No borrowed books yet. When you add a book, choose Borrowed and it will appear here.</div>':'<div class="empty">No books match these filters. Try another category or clear your selection.</div>');
  const range=$('libraryRange');if(range)range.textContent=`Showing ${shown.length?start+1:0}–${Math.min(start+booksPerPage,shown.length)} of ${shown.length}`;
  const pager=$('libraryPagination');if(pager){pager.innerHTML=shown.length>booksPerPage?`<button type="button" class="page-arrow" onclick="changeLibraryBooksPage(-1)" ${libraryBooksPage===1?'disabled':''} aria-label="Previous page">‹</button>${Array.from({length:totalPages},(_,i)=>i+1).map(n=>`<button type="button" class="page-number ${n===libraryBooksPage?'active':''}" onclick="libraryBooksPage=${n};render()" aria-label="Page ${n}" aria-current="${n===libraryBooksPage?'page':'false'}">${n}</button>`).join('')}<button type="button" class="page-arrow" onclick="changeLibraryBooksPage(1)" ${libraryBooksPage===totalPages?'disabled':''} aria-label="Next page">›</button>`:'';}
  if(activeView==='book'&&detailsBookId)renderBookDetails();
 }
+function selectSourceFilter(value){selectedSourceFilter=['owned','borrowed'].includes(value)?value:'all';libraryBooksPage=1;render()}
 function selectStatusFilter(value){selectedStatusFilters=[statusKey(value)];libraryBooksPage=1;render()}
 function selectAllStatuses(){selectedStatusFilters=[];libraryBooksPage=1;render()}
 function toggleCategoryFilter(value,checked){const key=String(value).toLowerCase();selectedCategoryFilters=selectedCategoryFilters.filter(item=>item.toLowerCase()!==key);if(checked)selectedCategoryFilters.push(value);libraryBooksPage=1;render()}
-function clearCategorySelection(){selectedCategoryFilters=[];selectedStatusFilters=[];libraryBooksPage=1;render()}
-function openAdd(){if(!currentUser){const warning=$('addBookLoginWarning');if(warning)warning.hidden=false;return;}const warning=$('addBookLoginWarning');if(warning)warning.hidden=true;$('bookForm').reset();$('bookKindSelect').value='';$('removeBookButton').hidden=true;$('bookId').value='';$('currentPage').value=0;$('startedAt').value='';$('finishedAt').value='';$('coverUrl').value='';$('coverPreview').innerHTML='';$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';renderCategoryOptions(['Other']);$('modalTitle').textContent='Add a book';var focusRowEl=$('focusRow');if(focusRowEl)focusRowEl.hidden=true;$('modal').classList.add('show');$('addBookHeaderButton').classList.add('is-modal-open');startBookDialogTrap()}
+function clearCategorySelection(){selectedCategoryFilters=[];selectedStatusFilters=[];selectedSourceFilter='all';libraryBooksPage=1;render()}
+function openAdd(){if(!currentUser){const warning=$('addBookLoginWarning');if(warning)warning.hidden=false;return;}const warning=$('addBookLoginWarning');if(warning)warning.hidden=true;$('bookForm').reset();$('bookKindSelect').value='';$('bookSourceSelect').value='owned';$('sourceDueDate').value='';toggleSourceDueField();$('removeBookButton').hidden=true;$('bookId').value='';$('currentPage').value=0;$('startedAt').value='';$('finishedAt').value='';$('coverUrl').value='';$('coverPreview').innerHTML='';$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';renderCategoryOptions(['Other']);$('modalTitle').textContent='Add a book';var focusRowEl=$('focusRow');if(focusRowEl)focusRowEl.hidden=true;$('modal').classList.add('show');$('addBookHeaderButton').classList.add('is-modal-open');startBookDialogTrap()}
 function closeModal(){$('modal').classList.remove('show');$('addBookHeaderButton').classList.remove('is-modal-open');if(bookDialogTrap){releaseDialogFocus(bookDialogTrap);bookDialogTrap=null;}}
-function editBook(id){let b=books.find(x=>x.id===id);if(!b)return;$('bookId').value=b.id;$('title').value=b.title;$('author').value=b.author||'';renderCategoryOptions(b.categories??b.category);$('totalPages').value=b.totalPages||'';$('status').value=b.status;$('bookKindSelect').value=bookKind(b);$('rating').value=b.rating||'';$('currentPage').value=b.currentPage||0;$('startedAt').value=b.startedAt?String(b.startedAt).slice(0,10):'';$('finishedAt').value=b.completedAt?String(b.completedAt).slice(0,10):'';$('coverUrl').value=b.coverUrl||'';updateCoverPreview();$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';$('modalTitle').textContent='Update book';$('removeBookButton').hidden=false;updateFocusFormRow();$('modal').classList.add('show');startBookDialogTrap()}
+function editBook(id){let b=books.find(x=>x.id===id);if(!b)return;$('bookId').value=b.id;$('title').value=b.title;$('author').value=b.author||'';renderCategoryOptions(b.categories??b.category);$('totalPages').value=b.totalPages||'';$('status').value=b.status;$('bookKindSelect').value=bookKind(b);const existingSource=bookSource(b);$('bookSourceSelect').value=existingSource?'borrowed':'owned';$('sourceDueDate').value=existingSource&&existingSource.dueDate?existingSource.dueDate:'';toggleSourceDueField();$('rating').value=b.rating||'';$('currentPage').value=b.currentPage||0;$('startedAt').value=b.startedAt?String(b.startedAt).slice(0,10):'';$('finishedAt').value=b.completedAt?String(b.completedAt).slice(0,10):'';$('coverUrl').value=b.coverUrl||'';updateCoverPreview();$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';$('modalTitle').textContent='Update book';$('removeBookButton').hidden=false;updateFocusFormRow();$('modal').classList.add('show');startBookDialogTrap()}
 async function quickSaveProgress(id,inputId){
  const book=books.find(b=>b.id===id),input=$(inputId);if(!book||!input)return;
  const previous=Math.max(0,Number(book.currentPage)||0);
@@ -3306,6 +3388,7 @@ async function saveBook(e){
  let i=books.findIndex(x=>x.id===id);
  if(i>=0)books[i]=b;else books.unshift(b);
  setBookKind(b.id,$('bookKindSelect').value);
+ setBookSource(b.id,$('bookSourceSelect').value,$('sourceDueDate').value);
  closeModal();
  await persist();
  if(previousBook&&b.currentPage>previousPage)await recordReadingSession(b,previousPage,b.currentPage);
@@ -3328,6 +3411,7 @@ async function removeBook(id){
  }
  await persist();
  lastRemovedBook=removed;lastRemovedIndex=index;lastRemovedBookKind=bookKind(removed);if(lastRemovedBookKind)setBookKind(removed.id,'');
+ lastRemovedBookSource=bookSource(removed);if(lastRemovedBookSource)setBookSource(removed.id,'owned');
  showUndoToast('“'+removed.title+'” removed.');
 }
 
@@ -3380,7 +3464,7 @@ async function exportExcel(){
  const categorySheet=XLSX.utils.json_to_sheet(categoryRows);
  categorySheet['!cols']=[{wch:34},{wch:14},{wch:14},{wch:19},{wch:15}];
  const summary=[
-  {'Metric':'Books Owned','Value':books.length},
+  {'Metric':'Books Owned','Value':books.filter(b=>!isBorrowed(b)).length},
   {'Metric':'Currently Reading','Value':books.filter(b=>b.status==='reading').length},
   {'Metric':'Books Completed','Value':books.filter(b=>b.status==='completed').length},
    {'Metric':'Books Rated','Value':books.filter(b=>Number(b.rating)>=1&&Number(b.rating)<=5).length},
