@@ -1843,10 +1843,10 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 </main>
 <footer class="footer" id="syncFooter"><span id="syncSignedOutLine">Sign in to sync across devices. Otherwise, data stays in this browser.</span><span id="syncStatusLine" hidden><span id="syncStatusText">Not synced yet</span> <button class="mini" type="button" id="syncNowButton" onclick="refreshCloudData()">Sync now</button></span></footer>
 </div>
-<div class="modal" id="categoryModal" role="dialog" aria-modal="true" aria-labelledby="categoryManagerTitle"><div class="dialog"><button class="close" onclick="closeCategoryManager()" aria-label="Close category manager">×</button><h3 id="categoryManagerTitle">Manage categories</h3><p class="category-manager-note">Add your own categories, or delete ones you no longer use. At least one category always stays on your shelf.</p><div class="category-add-row"><label class="field"><span>NEW CATEGORY NAME</span><input id="newCategoryName" type="text" maxlength="60" placeholder="e.g. Memoirs"></label><button type="button" class="primary" onclick="addCategoryFromManager()">Add category</button></div><div class="category-manager-list" id="categoryManagerList"></div><div class="dialog-actions"><button type="button" class="secondary" onclick="closeCategoryManager()">Done</button></div></div></div>
+<div class="modal" id="categoryModal" role="dialog" aria-modal="true" aria-labelledby="categoryManagerTitle"><div class="dialog"><button class="close" onclick="closeCategoryManager()" aria-label="Close category manager">×</button><h3 id="categoryManagerTitle">Manage categories</h3><p class="category-manager-note">Add your own categories, rename them, or delete ones you no longer use. At least one category always stays on your shelf.</p><div class="category-add-row"><label class="field"><span>NEW CATEGORY NAME</span><input id="newCategoryName" type="text" maxlength="60" placeholder="e.g. Memoirs"></label><button type="button" class="primary" onclick="addCategoryFromManager()">Add category</button></div><div class="category-manager-list" id="categoryManagerList"></div><div class="dialog-actions"><button type="button" class="secondary" onclick="closeCategoryManager()">Done</button></div></div></div>
 <div class="modal" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle"><div class="dialog"><h3 id="confirmTitle" tabindex="-1">Are you sure?</h3><p id="confirmMessage" style="font:14px/1.5 Arial;color:var(--muted);margin:0 0 6px"></p><div id="confirmChoices" class="confirm-choices" hidden></div><input id="confirmInput" class="confirm-input" type="text" hidden><div id="confirmFields" class="confirm-fields" hidden></div><div class="dialog-actions"><button type="button" class="secondary" id="confirmCancel">Cancel</button><button type="button" class="primary" id="confirmOk">Confirm</button></div></div></div>
 <div class="undo-toast" id="undoToast" hidden><span id="undoToastText"></span><button type="button" onclick="undoRemoveBook()">Undo</button></div>
-<div class="modal" id="modal"><div class="dialog"><button class="close" onclick="closeModal()">×</button><h3 id="modalTitle">Add a book</h3><form id="bookForm" onsubmit="saveBook(event)"><input type="hidden" id="bookId"><label class="field"><span>BOOK TITLE</span><input id="title" required placeholder="e.g. The Culture Map"></label><label class="field"><span>AUTHOR</span><input id="author" placeholder="Author's name"></label><div class="field"><span>BOOK COVER</span><div class="cover-tools"><button type="button" class="secondary" onclick="lookupBookCovers()">Find cover automatically</button><span id="coverLookupStatus" class="cover-status">Search by title and author, then choose the matching edition.</span></div><div id="coverResults" class="cover-results"></div><label class="field"><span>OR PASTE A COVER IMAGE URL</span><input id="coverUrl" type="url" placeholder="https://..."><div id="coverPreview" class="cover-preview"></div></label></div><div class="field"><span>CATEGORIES (SELECT ALL THAT APPLY)</span><div class="category-options" id="categoryOptions"></div></div><label class="field"><span>TOTAL PAGES (optional)</span><input id="totalPages" type="number" min="1" placeholder="e.g. 280"></label><label class="field"><span>STATUS</span><select id="status"><option value="want">Want to read</option><option value="reading">Currently reading</option><option value="completed">Completed</option></select></label><label class="field"><span>READING KIND</span><select id="bookKindSelect"><option value="">Not tagged</option><option value="learning">Learning</option><option value="leisure">Leisure</option></select></label><label class="field"><span>OWNED OR BORROWED</span><select id="bookSourceSelect" onchange="toggleSourceDueField()"><option value="owned">Owned</option><option value="borrowed">Borrowed</option></select></label><label class="field" id="sourceDueRow" hidden><span>DUE DATE (BORROWED BOOKS)</span><input id="sourceDueDate" type="date"></label><label class="field"><span>YOUR RATING</span><select id="rating"><option value="">Not rated</option><option value="1">★☆☆☆☆ — 1 star</option><option value="2">★★☆☆☆ — 2 stars</option><option value="3">★★★☆☆ — 3 stars</option><option value="4">★★★★☆ — 4 stars</option><option value="5">★★★★★ — 5 stars</option></select></label><label class="field"><span>CURRENT PAGE</span><input id="currentPage" type="number" min="0" value="0"></label><label class="field"><span>STARTED (optional)</span><input id="startedAt" type="date"></label><label class="field"><span>FINISHED (optional)</span><input id="finishedAt" type="date"></label><div class="field" id="focusRow" hidden><span>CURRENT FOCUS</span><p class="focus-note" id="focusStateText"></p><button type="button" class="secondary" id="focusToggleButton" onclick="toggleFocusFromForm()">Set as focus</button></div><div class="dialog-actions"><button type="button" class="remove-book" id="removeBookButton" onclick="removeBookFromForm()" hidden>Remove book</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button><button class="primary" id="saveBookButton" type="submit">Save book</button></div></form></div></div>
+<div class="modal" id="modal"><div class="dialog"><button class="close" onclick="closeModal()">×</button><h3 id="modalTitle">Add a book</h3><form id="bookForm" onsubmit="saveBook(event)"><input type="hidden" id="bookId"><label class="field"><span>BOOK TITLE</span><input id="title" required placeholder="e.g. The Culture Map"></label><label class="field"><span>AUTHOR</span><input id="author" placeholder="Author's name"></label><div class="field"><span>BOOK COVER</span><div class="cover-tools"><button type="button" class="secondary" onclick="lookupBookCovers()">Find cover automatically</button><span id="coverLookupStatus" class="cover-status">Search by title and author, then choose the matching edition.</span></div><div id="coverResults" class="cover-results"></div><label class="field"><span>OR PASTE A COVER IMAGE URL</span><input id="coverUrl" type="url" placeholder="https://..."><div id="coverPreview" class="cover-preview"></div></label></div><div class="field"><span>CATEGORIES (SELECT ALL THAT APPLY)</span><div class="category-options" id="categoryOptions"></div></div><label class="field"><span>TOTAL PAGES (optional)</span><input id="totalPages" type="number" min="1" placeholder="e.g. 280"></label><label class="field"><span>STATUS</span><select id="status"><option value="want">Not started</option><option value="reading">Currently reading</option><option value="completed">Completed</option></select></label><label class="field"><span>READING KIND</span><select id="bookKindSelect"><option value="">Not tagged</option><option value="learning">Learning</option><option value="leisure">Leisure</option></select></label><label class="field"><span>OWNED OR BORROWED</span><select id="bookSourceSelect" onchange="toggleSourceDueField()"><option value="owned">Owned</option><option value="borrowed">Borrowed</option></select></label><label class="field" id="sourceDueRow" hidden><span>DUE DATE (BORROWED BOOKS)</span><input id="sourceDueDate" type="date"></label><label class="field"><span>YOUR RATING</span><select id="rating"><option value="">Not rated</option><option value="1">★☆☆☆☆ — 1 star</option><option value="2">★★☆☆☆ — 2 stars</option><option value="3">★★★☆☆ — 3 stars</option><option value="4">★★★★☆ — 4 stars</option><option value="5">★★★★★ — 5 stars</option></select></label><label class="field"><span>CURRENT PAGE</span><input id="currentPage" type="number" min="0" value="0"></label><label class="field"><span>STARTED (optional)</span><input id="startedAt" type="date"></label><label class="field"><span>FINISHED (optional)</span><input id="finishedAt" type="date"></label><div class="field" id="focusRow" hidden><span>CURRENT FOCUS</span><p class="focus-note" id="focusStateText"></p><button type="button" class="secondary" id="focusToggleButton" onclick="toggleFocusFromForm()">Set as focus</button></div><div class="dialog-actions"><button type="button" class="remove-book" id="removeBookButton" onclick="removeBookFromForm()" hidden>Remove book</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button><button class="primary" id="saveBookButton" type="submit">Save book</button></div></form></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 function setHeaderMenuOpen(open,returnFocus){
@@ -2176,7 +2176,7 @@ function borrowedLineHTML(b){
  if(info&&info.dueDate)return `<p class="book-source-line"><span class="borrowed-badge">Borrowed</span> <span class="due-text">Due ${esc(dueShort(info.dueDate))}</span></p>`;
  return `<p class="book-source-line"><span class="borrowed-badge">Borrowed</span></p>`;
 }
-function toggleSourceDueField(){const row=$('sourceDueRow');if(row)row.hidden=$('bookSourceSelect').value!=='borrowed'}
+function toggleSourceDueField(){const row=$('sourceDueRow');const borrowed=$('bookSourceSelect').value==='borrowed';if(row)row.hidden=!borrowed;const dueInput=$('sourceDueDate');if(dueInput)dueInput.setAttribute('aria-required',borrowed?'true':'false')}
 function normalizeCategory(value){
  const raw=String(value??'').trim().replace(/\s+/g,' ');
  if(!raw)return 'Other';
@@ -2213,12 +2213,12 @@ function mergeCategoriesFromBooks(){
 function categoryBookCount(name){const key=String(name).toLowerCase();return books.filter(b=>parseCategories(b.categories??b.category).some(c=>c.toLowerCase()===key)).length;}
 function renderCategoryManager(){
  const list=$('categoryManagerList');if(!list)return;
- list.innerHTML=categoryList.map(name=>{const count=categoryBookCount(name);return `<div class="category-manager-row"><span class="category-manager-name">${esc(name)}</span><span class="category-manager-count">${count} ${count===1?'book':'books'}</span><button type="button" class="mini" data-delete-category="${esc(name)}">Delete</button></div>`;}).join('');
+ list.innerHTML=categoryList.map(name=>{const count=categoryBookCount(name);return `<div class="category-manager-row"><span class="category-manager-name">${esc(name)}</span><span class="category-manager-count">${count} ${count===1?'book':'books'}</span><button type="button" class="mini" data-edit-category="${esc(name)}">Edit</button><button type="button" class="mini" data-delete-category="${esc(name)}">Delete</button></div>`;}).join('');
 }
 let categoryManagerWired=false,categoryDialogTrap=null;
 function wireCategoryManager(){
  if(categoryManagerWired)return;categoryManagerWired=true;
- $('categoryManagerList').addEventListener('click',e=>{const btn=e.target.closest('button[data-delete-category]');if(btn)deleteCategory(btn.getAttribute('data-delete-category'));});
+ $('categoryManagerList').addEventListener('click',e=>{const editBtn=e.target.closest('button[data-edit-category]');if(editBtn){renameCategory(editBtn.getAttribute('data-edit-category'));return;}const btn=e.target.closest('button[data-delete-category]');if(btn)deleteCategory(btn.getAttribute('data-delete-category'));});
  $('newCategoryName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCategoryFromManager();}});
  $('categoryModal').addEventListener('click',e=>{if(e.target===$('categoryModal'))closeCategoryManager();});
 }
@@ -2249,6 +2249,28 @@ async function addCategoryFromManager(){
  render();
  message('Category “'+name+'” added.');
  input.focus();
+}
+async function renameCategory(name){
+ const target=categoryList.find(c=>c.toLowerCase()===String(name).toLowerCase());
+ if(!target)return;
+ const answer=await askInput('Rename category','Rename “'+target+'”. Every book in it, and your filters, will use the new name.','New category name',target,'Rename');
+ if(answer===null)return;
+ const raw=String(answer||'').trim().replace(/\s+/g,' ');
+ if(!raw){await showNotice('Name needed','Type a name for the category first.');return;}
+ const newName=normalizeCategory(raw);
+ // Same name (even typed in a different case): a quiet no-op.
+ if(newName.toLowerCase()===target.toLowerCase())return;
+ if(categoryList.some(c=>c.toLowerCase()===newName.toLowerCase())){await showNotice('Already there','“'+newName+'” is already one of your categories.');return;}
+ const affected=books.filter(b=>parseCategories(b.categories??b.category).some(c=>c.toLowerCase()===target.toLowerCase()));
+ for(const b of affected){b.categories=parseCategories(b.categories??b.category).map(c=>c.toLowerCase()===target.toLowerCase()?newName:c);}
+ categoryList=categoryList.map(c=>c.toLowerCase()===target.toLowerCase()?newName:c);
+ selectedCategoryFilters=selectedCategoryFilters.map(sel=>sel.toLowerCase()===target.toLowerCase()?newName:sel);
+ saveCategoryList();
+ renderCategoryOptions();
+ renderCategoryManager();
+ render();
+ if(affected.length)await persist();
+ message('Category “'+target+'” renamed to “'+newName+'”.');
 }
 async function deleteCategory(name){
  const target=categoryList.find(c=>c.toLowerCase()===String(name).toLowerCase());
@@ -3157,7 +3179,7 @@ function statusKey(value){
  if(['completed','complete','finished','read'].includes(raw))return 'completed';
  return raw;
 }
-function statusLabel(value){return {want:'Want to read',reading:'Currently reading',completed:'Completed'}[statusKey(value)]||String(value||'');}
+function statusLabel(value){return {want:'Not started',reading:'Currently reading',completed:'Completed'}[statusKey(value)]||String(value||'');}
 function bookDatesHTML(b){
  const parts=[];
  if(b.startedAt)parts.push('Started '+fmtDate(b.startedAt));
@@ -3298,7 +3320,7 @@ function render(){
  const allCategoryNames=categoryList.slice().sort((a,b)=>a.localeCompare(b));
  selectedCategoryFilters=selectedCategoryFilters.filter(sel=>allCategoryNames.some(name=>name.toLowerCase()===String(sel).toLowerCase()));
  selectedStatusFilters=selectedStatusFilters.filter(sel=>books.some(b=>statusKey(b.status)===sel));
- const statusOptions=[{key:'want',label:'Want to read',countId:'filterCountWant'},{key:'reading',label:'Reading',countId:'filterCountReading'},{key:'completed',label:'Completed',countId:'filterCountCompleted'}];
+ const statusOptions=[{key:'want',label:'Not started',countId:'filterCountWant'},{key:'reading',label:'Reading',countId:'filterCountReading'},{key:'completed',label:'Completed',countId:'filterCountCompleted'}];
  const sourceBase=books.filter(b=>matchesStats(b,selectedStatusFilters)&&matchesCats(b,selectedCategoryFilters));
  const sourceOptions=[{key:'all',label:'All books',countId:'sourceCountAll',count:sourceBase.length},{key:'owned',label:'Owned',countId:'sourceCountOwned',count:sourceBase.filter(b=>!isBorrowed(b)).length},{key:'borrowed',label:'Borrowed',countId:'sourceCountBorrowed',count:sourceBase.filter(b=>isBorrowed(b)).length}];
  $('sourceOverview').innerHTML=sourceOptions.map(item=>{const selected=selectedSourceFilter===item.key;return `<button type="button" class="category-tile status-tile ${selected?'active':''}" onclick="selectSourceFilter('${item.key}')" aria-pressed="${selected?'true':'false'}"><strong>${item.label}</strong><span><b class="category-number" id="${item.countId}">${item.count}</b> ${item.count===1?'book':'books'}</span></button>`}).join('');
@@ -3311,7 +3333,7 @@ function render(){
  : '<div class="empty">No books yet. Add a book to start your shelf.</div>';
  const shown=books.filter(b=>matchesStats(b,selectedStatusFilters)&&matchesCats(b,selectedCategoryFilters)&&matchesSource(b)).filter(b=>!librarySearch||((b.title||'')+' '+(b.author||'')).toLowerCase().includes(librarySearch));
  $('bookCount').textContent=`${shown.length} of ${books.length} books displayed`;
- $('categoryResultCount').textContent=(selectedCategoryFilters.length||selectedStatusFilters.length||selectedSourceFilter!=='all')?[selectedSourceFilter!=='all'?(selectedSourceFilter==='borrowed'?'Borrowed':'Owned'):null,selectedCategoryFilters.length?selectedCategoryFilters.length+(selectedCategoryFilters.length===1?' category':' categories')+' selected':null,selectedStatusFilters.length?selectedStatusFilters.map(sel=>({want:'Want to read',reading:'Reading',completed:'Completed'}[sel])).join(', '):null].filter(Boolean).join(' · '):'Showing all books';
+ $('categoryResultCount').textContent=(selectedCategoryFilters.length||selectedStatusFilters.length||selectedSourceFilter!=='all')?[selectedSourceFilter!=='all'?(selectedSourceFilter==='borrowed'?'Borrowed':'Owned'):null,selectedCategoryFilters.length?selectedCategoryFilters.length+(selectedCategoryFilters.length===1?' category':' categories')+' selected':null,selectedStatusFilters.length?selectedStatusFilters.map(sel=>({want:'Not started',reading:'Reading',completed:'Completed'}[sel])).join(', '):null].filter(Boolean).join(' · '):'Showing all books';
  $('clearCategorySelection').disabled=selectedCategoryFilters.length===0&&selectedStatusFilters.length===0&&selectedSourceFilter==='all';
  const booksPerPage=libraryBooksPerPage();
  const totalPages=Math.max(1,Math.ceil(shown.length/booksPerPage));
@@ -3376,6 +3398,7 @@ async function saveBook(e){
  const requestedPage=Number($('currentPage').value)||0;
  let b={id:id||String(Date.now()),title:$('title').value.trim(),author:$('author').value.trim(),categories:selectedCategories(),totalPages:Number($('totalPages').value)||0,currentPage:requestedPage,status:$('status').value,rating:$('rating').value?Number($('rating').value):null,coverUrl:safeCoverUrl($('coverUrl').value),startedAt:$('startedAt').value||previousBook?.startedAt||null,completedAt:previousBook?.completedAt||null};
  if(!b.categories.length){await showNotice('Choose a category','Please select at least one category.');return;}
+ if($('bookSourceSelect').value==='borrowed'&&!$('sourceDueDate').value){await showNotice('Due date needed','A borrowed book needs its due date.');$('sourceDueDate').focus();return;}
  b.currentPage=Math.max(0,b.currentPage);
  let clamped=false;
  if(b.totalPages&&b.currentPage>b.totalPages){b.currentPage=b.totalPages;clamped=true;}
@@ -3438,7 +3461,7 @@ async function exportExcel(){
   const loaded=await loadXlsxLibrary();
   if(!loaded){showNotice('Export unavailable','The Excel export library could not load. Check your internet connection and try Export again.');return}
  }
- const statusLabels={want:'Want to read',reading:'Currently reading',completed:'Completed'};
+ const statusLabels={want:'Not started',reading:'Currently reading',completed:'Completed'};
  const rows=books.map(b=>{
   const categories=parseCategories(b.categories??b.category);
   const total=Number(b.totalPages)||0,current=Number(b.currentPage)||0;
@@ -3459,7 +3482,7 @@ async function exportExcel(){
  rows.forEach((row,index)=>{if(row.Progress!==''){const cell=XLSX.utils.encode_cell({r:index+1,c:7});if(bookSheet[cell])bookSheet[cell].z='0%'}});
  const categoryRows=categoryList.map(category=>{
   const matching=books.filter(b=>parseCategories(b.categories??b.category).includes(category));
-  return {'Category':category,'Book Count':matching.length,'Completed':matching.filter(b=>b.status==='completed').length,'Currently Reading':matching.filter(b=>b.status==='reading').length,'Want to Read':matching.filter(b=>b.status==='want').length};
+  return {'Category':category,'Book Count':matching.length,'Completed':matching.filter(b=>b.status==='completed').length,'Currently Reading':matching.filter(b=>b.status==='reading').length,'Not started':matching.filter(b=>b.status==='want').length};
  }).filter(row=>row['Book Count']>0);
  const categorySheet=XLSX.utils.json_to_sheet(categoryRows);
  categorySheet['!cols']=[{wch:34},{wch:14},{wch:14},{wch:19},{wch:15}];
