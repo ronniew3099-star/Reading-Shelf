@@ -1639,6 +1639,23 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .quick-preset-menu .qp-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:0;border-radius:6px;padding:8px 10px;font:600 13px Arial;color:var(--ink);cursor:pointer}
 .quick-preset-menu .qp-item .qp-check{width:14px;text-align:center;color:var(--green);font-weight:700}
 .quick-preset-menu .qp-item.current{background:var(--green2)}
+/* ===== 23. Quick undo button (Ronnie, Dec 2) ===== */
+/* Every quick-progress row gains an Undo button at its far
+   left, before the decrease button: it reverses the last
+   page change saved through that row (see undoQuickSave in
+   the script). Approved through six mockups: the button is
+   the preset button's sibling - the same recipe (column
+   flex, 3px padding, 1px gap, min-height 26px) with an 11px
+   undo glyph stacked over the word "Undo" at 6.5px, so it
+   sits exactly level with the row's other 26px buttons and
+   never sticks out. The row itself is top-aligned, so every
+   control hangs from the same top line. The button keeps
+   the row's standard button colours (light green fill, deep
+   green content) from the .quick-progress button rule. */
+.quick-progress{align-items:flex-start}
+.quick-progress button.quick-undo{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px;line-height:1;min-height:26px}
+.quick-progress button.quick-undo svg{display:block;flex:0 0 auto}
+.quick-progress button.quick-undo .undo-word{font:600 6.5px Arial;letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -2161,6 +2178,14 @@ const JUMP_PRESET_AMOUNTS=[5,10,15,20];
 const JUMP_LONG_PRESS_MS=500;
 function jumpPreset(){try{const v=Number(localStorage.getItem(JUMP_PRESET_KEY));return JUMP_PRESET_AMOUNTS.includes(v)?v:5;}catch(e){return 5;}}
 function presetButtonHTML(id){const p=jumpPreset();return `<button type="button" class="quick-preset" data-book-id="${id}" aria-haspopup="menu" aria-label="Add ${p} pages. Hold to choose a different amount."><span class="qp-num">+${p}</span><span class="qp-hold">hold</span></button>`}
+// --- Quick undo button (Ronnie, Dec 2): the far-left button
+// in every quick-progress row. An 11px undo glyph stacked
+// over the word "Undo" at 6.5px, built with the preset
+// button's recipe so it sits level with the row (CSS section
+// 23). It reverses the last page change saved for that book
+// through the quick controls; see the undo block beside
+// quickSaveProgress.
+function undoButtonHTML(id){return `<button type="button" class="quick-undo" onclick="undoQuickSave('${id}')" aria-label="Undo last page change" title="Undo last page change"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg><span class="undo-word">Undo</span></button>`}
 function refreshPresetButtons(){const p=jumpPreset();document.querySelectorAll('.quick-preset').forEach(btn=>{const num=btn.querySelector('.qp-num');if(num)num.textContent='+'+p;btn.setAttribute('aria-label','Add '+p+' pages. Hold to choose a different amount.');});}
 function setJumpPreset(v){if(!JUMP_PRESET_AMOUNTS.includes(v))return;try{localStorage.setItem(JUMP_PRESET_KEY,String(v));}catch(e){}refreshPresetButtons();}
 let presetMenuAnchor=null;
@@ -2399,15 +2424,20 @@ async function recordReadingSession(book,fromPage,toPage,sessionDate=localDateSt
  readingSessions.unshift(session);
  localStorage.setItem('readingShelfSessionsV1',JSON.stringify(readingSessions));
  renderReadingHistory();
+ // The saved session is returned so the quick-save undo
+ // (undoQuickSave) knows exactly which session a save made.
+ let savedSession=session;
  if(currentUser){
   const {data,error}=await db.from('reading_sessions').insert({user_id:currentUser.id,book_id:book.id,pages_read:pages,start_page:start,end_page:end,session_date:session.sessionDate,book_title:book.title||null}).select('*').single();
-  if(error){noteSyncProblem('sessions','Reading history could not sync: '+error.message);message('Book progress saved, but reading history could not sync: '+error.message,true);return}
+  if(error){noteSyncProblem('sessions','Reading history could not sync: '+error.message);message('Book progress saved, but reading history could not sync: '+error.message,true);return savedSession}
   readingSessions=readingSessions.filter(s=>s.id!==session.id);
-  readingSessions.unshift({id:data.id,bookId:data.book_id,pagesRead:Number(data.pages_read)||0,startPage:Number(data.start_page)||0,endPage:Number(data.end_page)||0,sessionDate:data.session_date,createdAt:data.created_at,bookTitle:data.book_title||book.title||''});
+  savedSession={id:data.id,bookId:data.book_id,pagesRead:Number(data.pages_read)||0,startPage:Number(data.start_page)||0,endPage:Number(data.end_page)||0,sessionDate:data.session_date,createdAt:data.created_at,bookTitle:data.book_title||book.title||''};
+  readingSessions.unshift(savedSession);
   localStorage.setItem('readingShelfSessionsV1',JSON.stringify(readingSessions));
   renderReadingHistory();
   noteSyncSuccess('sessions');
  }
+ return savedSession;
 }
 function saveReadingSessions(){localStorage.setItem('readingShelfSessionsV1',JSON.stringify(readingSessions));}
 function isValidSessionDate(value){return /^\d{4}-\d{2}-\d{2}$/.test(String(value||''))&&!isNaN(new Date(String(value)+'T12:00:00'));}
@@ -3299,7 +3329,7 @@ function renderBookDetails(){
  if(!b){wrap.innerHTML='<div class="book-details-panel"><p class="empty">This book is no longer on your shelf.</p></div>';return}
  const st=statusKey(b.status);
  const action=st==='reading'?`<button class="mini" onclick="editBook('${b.id}')">Update</button>`:`<button class="mini" onclick="startBook('${b.id}')">${startActionLabel(b)}</button>`;
- const quickBox=st==='reading'?`<div class="quick-progress"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-details',-1)" aria-label="Decrease page">−</button><input id="quickPage-details" type="number" min="0" max="${b.totalPages||999999}" value="${b.currentPage||0}" aria-label="Current page for ${esc(b.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-details',1)" aria-label="Increase page">+</button>${presetButtonHTML(b.id)}<button class="quick-save" onclick="quickSaveProgress('${b.id}','quickPage-details')">Save page</button></div>`:'';
+ const quickBox=st==='reading'?`<div class="quick-progress">${undoButtonHTML(b.id)}<button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-details',-1)" aria-label="Decrease page">−</button><input id="quickPage-details" type="number" min="0" max="${b.totalPages||999999}" value="${b.currentPage||0}" aria-label="Current page for ${esc(b.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-details',1)" aria-label="Increase page">+</button>${presetButtonHTML(b.id)}<button class="quick-save" onclick="quickSaveProgress('${b.id}','quickPage-details')">Save</button></div>`:(quickUndoByBook[String(b.id)]?`<div class="quick-progress">${undoButtonHTML(b.id)}<span class="due-text">Undo the last page change saved for this book</span></div>`:'');
  const progress=b.totalPages?`<div class="progress"><div style="width:${pct(b)}%"></div></div><p>Page ${b.currentPage||0} of ${b.totalPages} · ${pct(b)}% complete</p>`:`<p>Page ${b.currentPage||0} · total pages not set</p>`;
  const dates=bookDatesHTML(b)||'<p class="book-dates">No dates recorded yet.</p>';
  const sessions=readingSessions.filter(s=>String(s.bookId)===String(b.id)).slice().sort((a,c)=>String(c.sessionDate||'').localeCompare(String(a.sessionDate||''))||String(c.createdAt||'').localeCompare(String(a.createdAt||'')));
@@ -3370,7 +3400,7 @@ function kindSlotHTML(kind){
  const b=pick.book;
  const inputId='quickPage-kind-'+kind;
  const actions=pick.state==='reading'
-  ?`<div class="quick-progress"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','${inputId}',-1)" aria-label="Decrease page">−</button><input id="${inputId}" type="number" min="0" max="${b.totalPages||999999}" value="${b.currentPage||0}" aria-label="Current page for ${esc(b.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','${inputId}',1)" aria-label="Increase page">+</button>${presetButtonHTML(b.id)}<button class="quick-save" onclick="quickSaveProgress('${b.id}','${inputId}')">Save page</button><button type="button" onclick="editBook('${b.id}')">Edit</button></div>`
+  ?`<div class="quick-progress">${undoButtonHTML(b.id)}<button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','${inputId}',-1)" aria-label="Decrease page">−</button><input id="${inputId}" type="number" min="0" max="${b.totalPages||999999}" value="${b.currentPage||0}" aria-label="Current page for ${esc(b.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','${inputId}',1)" aria-label="Increase page">+</button>${presetButtonHTML(b.id)}<button class="quick-save" onclick="quickSaveProgress('${b.id}','${inputId}')">Save</button><button type="button" onclick="editBook('${b.id}')">Edit</button></div>`
   :`<div class="book-actions" style="margin-top:10px"><span class="kind-next-tag">Up next</span><button class="mini" onclick="startBook('${b.id}')">${startActionLabel(b)}</button><button class="mini" onclick="editBook('${b.id}')">Edit</button></div>`;
  return `<div class="kind-slot-head">${head}</div><div class="kind-slot-body">${coverHTML(b)}<div class="reading-info"><h4>${esc(b.title)}</h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p><div class="progress"><div style="width:${pct(b)}%"></div></div><div class="progress-meta"><span>Page ${b.currentPage||0}${b.totalPages?' of '+b.totalPages:''}</span><span>${b.totalPages?pct(b)+'%':'Page count not set'}</span></div>${actions}</div></div>`;
 }
@@ -3394,14 +3424,14 @@ function render(){
  if(focusBook){
   const isReading=statusKey(focusBook.status)==='reading';
   $('focusHint').textContent=focusLabel;
-  cc.innerHTML=`${coverHTML(focusBook)}<div class="reading-info"><h4>${esc(focusBook.title)}</h4><p>${esc(focusBook.author||'Author not added')} · ${esc(categoryText(focusBook))}</p>${ratingHTML(focusBook.rating,focusBook.id)}<div class="progress"><div style="width:${pct(focusBook)}%"></div></div><div class="progress-meta"><span>Page ${focusBook.currentPage||0}${focusBook.totalPages?' of '+focusBook.totalPages:''}</span><span>${focusBook.totalPages?pct(focusBook)+'%':'Page count not set'}</span></div>${bookDatesHTML(focusBook)}${isReading?`<div class="quick-progress"><button type="button" class="quick-step" onclick="quickStepProgress('${focusBook.id}','quickPage-current',-1)" aria-label="Decrease page">−</button><input id="quickPage-current" type="number" min="0" max="${focusBook.totalPages||999999}" value="${focusBook.currentPage||0}" aria-label="Current page for ${esc(focusBook.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${focusBook.id}','quickPage-current',1)" aria-label="Increase page">+</button>${presetButtonHTML(focusBook.id)}<button class="quick-save" onclick="quickSaveProgress('${focusBook.id}','quickPage-current')">Save page</button><button type="button" onclick="editBook('${focusBook.id}')">Edit</button></div>`:`<div class="book-actions" style="margin-top:10px"><button class="mini" onclick="startBook('${focusBook.id}')">${startActionLabel(focusBook)}</button><button class="mini" onclick="editBook('${focusBook.id}')">Edit</button></div>`}</div>`;
+  cc.innerHTML=`${coverHTML(focusBook)}<div class="reading-info"><h4>${esc(focusBook.title)}</h4><p>${esc(focusBook.author||'Author not added')} · ${esc(categoryText(focusBook))}</p>${ratingHTML(focusBook.rating,focusBook.id)}<div class="progress"><div style="width:${pct(focusBook)}%"></div></div><div class="progress-meta"><span>Page ${focusBook.currentPage||0}${focusBook.totalPages?' of '+focusBook.totalPages:''}</span><span>${focusBook.totalPages?pct(focusBook)+'%':'Page count not set'}</span></div>${bookDatesHTML(focusBook)}${isReading?`<div class="quick-progress">${undoButtonHTML(focusBook.id)}<button type="button" class="quick-step" onclick="quickStepProgress('${focusBook.id}','quickPage-current',-1)" aria-label="Decrease page">−</button><input id="quickPage-current" type="number" min="0" max="${focusBook.totalPages||999999}" value="${focusBook.currentPage||0}" aria-label="Current page for ${esc(focusBook.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${focusBook.id}','quickPage-current',1)" aria-label="Increase page">+</button>${presetButtonHTML(focusBook.id)}<button class="quick-save" onclick="quickSaveProgress('${focusBook.id}','quickPage-current')">Save</button><button type="button" onclick="editBook('${focusBook.id}')">Edit</button></div>`:`<div class="book-actions" style="margin-top:10px"><button class="mini" onclick="startBook('${focusBook.id}')">${startActionLabel(focusBook)}</button><button class="mini" onclick="editBook('${focusBook.id}')">Edit</button></div>`}</div>`;
  }else{cc.innerHTML='<div class="empty">No book selected yet. Add a book and choose “Mark as reading” to set your focus.</div>';}
  const alsoReadingSection=$('alsoReading');
  if(alsoReadingSection){
   const others=focusBook&&statusKey(focusBook.status)==='reading'?readingBooks.filter(b=>b.id!==focusBook.id):[];
   if(others.length){
    alsoReadingSection.hidden=false;
-   $('alsoReadingList').innerHTML=others.map(b=>`<div class="also-reading-item">${coverHTML(b)}<div class="reading-info"><h4>${esc(b.title)}</h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p><div class="progress"><div style="width:${pct(b)}%"></div></div><div class="progress-meta"><span>Page ${b.currentPage||0}${b.totalPages?' of '+b.totalPages:''}</span><span>${b.totalPages?pct(b)+'%':'Page count not set'}</span></div><div class="quick-progress"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-${b.id}',-1)" aria-label="Decrease page">−</button><input id="quickPage-${b.id}" type="number" min="0" max="${b.totalPages||999999}" value="${b.currentPage||0}" aria-label="Current page for ${esc(b.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-${b.id}',1)" aria-label="Increase page">+</button>${presetButtonHTML(b.id)}<button class="quick-save" onclick="quickSaveProgress('${b.id}','quickPage-${b.id}')">Save page</button></div></div><button class="mini" type="button" onclick="setFocusBook('${b.id}')">Set as focus</button></div>`).join('');
+   $('alsoReadingList').innerHTML=others.map(b=>`<div class="also-reading-item">${coverHTML(b)}<div class="reading-info"><h4>${esc(b.title)}</h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p><div class="progress"><div style="width:${pct(b)}%"></div></div><div class="progress-meta"><span>Page ${b.currentPage||0}${b.totalPages?' of '+b.totalPages:''}</span><span>${b.totalPages?pct(b)+'%':'Page count not set'}</span></div><div class="quick-progress">${undoButtonHTML(b.id)}<button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-${b.id}',-1)" aria-label="Decrease page">−</button><input id="quickPage-${b.id}" type="number" min="0" max="${b.totalPages||999999}" value="${b.currentPage||0}" aria-label="Current page for ${esc(b.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','quickPage-${b.id}',1)" aria-label="Increase page">+</button>${presetButtonHTML(b.id)}<button class="quick-save" onclick="quickSaveProgress('${b.id}','quickPage-${b.id}')">Save</button></div></div><button class="mini" type="button" onclick="setFocusBook('${b.id}')">Set as focus</button></div>`).join('');
   }else{alsoReadingSection.hidden=true;$('alsoReadingList').innerHTML='';}
  }
  renderKindPanel();
@@ -3445,9 +3475,55 @@ function clearCategorySelection(){selectedCategoryFilters=[];selectedStatusFilte
 function openAdd(){if(!currentUser){const warning=$('addBookLoginWarning');if(warning)warning.hidden=false;return;}const warning=$('addBookLoginWarning');if(warning)warning.hidden=true;$('bookForm').reset();$('bookKindSelect').value='';$('bookSourceSelect').value='owned';$('sourceDueDate').value='';toggleSourceDueField();$('removeBookButton').hidden=true;$('bookId').value='';$('currentPage').value=0;$('startedAt').value='';$('finishedAt').value='';$('coverUrl').value='';$('coverPreview').innerHTML='';$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';renderCategoryOptions(['Other']);$('modalTitle').textContent='Add a book';var focusRowEl=$('focusRow');if(focusRowEl)focusRowEl.hidden=true;$('modal').classList.add('show');$('addBookHeaderButton').classList.add('is-modal-open');startBookDialogTrap()}
 function closeModal(){$('modal').classList.remove('show');$('addBookHeaderButton').classList.remove('is-modal-open');if(bookDialogTrap){releaseDialogFocus(bookDialogTrap);bookDialogTrap=null;}}
 function editBook(id){let b=books.find(x=>x.id===id);if(!b)return;$('bookId').value=b.id;$('title').value=b.title;$('author').value=b.author||'';renderCategoryOptions(b.categories??b.category);$('totalPages').value=b.totalPages||'';$('status').value=b.status;$('bookKindSelect').value=bookKind(b);const existingSource=bookSource(b);$('bookSourceSelect').value=existingSource?'borrowed':'owned';$('sourceDueDate').value=existingSource&&existingSource.dueDate?existingSource.dueDate:'';toggleSourceDueField();$('rating').value=b.rating||'';$('currentPage').value=b.currentPage||0;$('startedAt').value=b.startedAt?String(b.startedAt).slice(0,10):'';$('finishedAt').value=b.completedAt?String(b.completedAt).slice(0,10):'';$('coverUrl').value=b.coverUrl||'';updateCoverPreview();$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';$('modalTitle').textContent='Update book';$('removeBookButton').hidden=false;updateFocusFormRow();$('modal').classList.add('show');startBookDialogTrap()}
+// --- Quick-save undo (Ronnie, Dec 2): each book remembers
+// its most recent page change saved through the quick
+// controls (the Save button, or a preset tap, which saves
+// through quickAddProgress), so the row's Undo button can
+// reverse exactly that one change: the page goes back, a
+// completion the save caused is un-flipped, and the reading
+// session the save created is removed the same way the app
+// removes any session (local list first, and the cloud row
+// deleted too when the save had synced one). One level per
+// book, keyed by book id so undoing one book never touches
+// another. The map lives in its own local key
+// (readingShelfUndoSaveV1): like the jump preset it is a
+// per-device memory, so it is not part of the synced
+// app-state bundle. Pressing Undo with nothing remembered
+// shows the app's usual status line: "Nothing to undo for
+// this book."
+const QUICK_UNDO_KEY='readingShelfUndoSaveV1';
+let quickUndoByBook=(()=>{try{const v=JSON.parse(localStorage.getItem(QUICK_UNDO_KEY));return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch(e){return{};}})();
+function saveQuickUndoMap(){try{localStorage.setItem(QUICK_UNDO_KEY,JSON.stringify(quickUndoByBook));}catch(e){}}
+function rememberQuickUndo(book,page,status,completedAt,sessionId){quickUndoByBook[String(book.id)]={page:Math.max(0,Number(page)||0),status:status,completedAt:completedAt||null,sessionId:sessionId||null};saveQuickUndoMap();}
+function clearQuickUndo(id){if(Object.prototype.hasOwnProperty.call(quickUndoByBook,String(id))){delete quickUndoByBook[String(id)];saveQuickUndoMap();}}
+async function undoQuickSave(id){
+ const state=quickUndoByBook[String(id)];
+ const book=books.find(b=>String(b.id)===String(id));
+ if(!state||!book){message('Nothing to undo for this book.');return;}
+ // A save that synced its session left a cloud row: delete
+ // it first, mirroring removeBook - if the cloud delete
+ // fails, the undo stops with everything untouched.
+ if(state.sessionId&&currentUser&&!String(state.sessionId).startsWith('local-')){
+  const {error}=await db.from('reading_sessions').delete().eq('id',state.sessionId);
+  if(error){noteSyncProblem('sessions','Reading history could not sync: '+error.message);message('Could not undo the page change: '+error.message,true);return;}
+  noteSyncSuccess('sessions');
+ }
+ if(state.sessionId){
+  readingSessions=readingSessions.filter(s=>String(s.id)!==String(state.sessionId));
+  saveReadingSessions();
+ }
+ book.currentPage=state.page;
+ book.status=state.status;
+ book.completedAt=state.completedAt||null;
+ clearQuickUndo(id);
+ await persist();
+ renderReadingHistory();renderInsights();
+ message('Undid the last page change for “'+book.title+'”.');
+}
 async function quickSaveProgress(id,inputId){
  const book=books.find(b=>b.id===id),input=$(inputId);if(!book||!input)return;
  const previous=Math.max(0,Number(book.currentPage)||0);
+ const previousStatus=book.status,previousCompletedAt=book.completedAt||null;
  const rawValue=String(input.value).trim();
  if(rawValue===''||!Number.isFinite(Number(rawValue))){input.value=previous;return}
  const requested=Math.max(0,Number(rawValue));
@@ -3457,19 +3533,23 @@ async function quickSaveProgress(id,inputId){
  book.currentPage=next;
  if(book.totalPages&&next>=book.totalPages){if(book.status!=='completed')book.completedAt=new Date().toISOString();book.status='completed';}
  await persist();
- if(next>previous)await recordReadingSession(book,previous,next);
+ let savedSession=null;
+ if(next>previous)savedSession=await recordReadingSession(book,previous,next);
+ if(next!==previous||book.status!==previousStatus||(book.completedAt||null)!==previousCompletedAt)rememberQuickUndo(book,previous,previousStatus,previousCompletedAt,savedSession?savedSession.id:null);
  if(clamped)message('Page cannot exceed '+book.totalPages+', so it was set to '+book.totalPages+'.');
 }
 async function quickAddProgress(id,amount){
  const book=books.find(b=>b.id===id);if(!book)return;
  const previous=Math.max(0,Number(book.currentPage)||0);
+ const previousStatus=book.status,previousCompletedAt=book.completedAt||null;
  let next=previous+amount,clamped=false;
  if(book.totalPages&&next>Number(book.totalPages)){next=Number(book.totalPages);clamped=true;}
  if(next===previous){message('This book is already at its final page.');return}
  book.currentPage=next;
  if(book.totalPages&&next>=book.totalPages){if(book.status!=='completed')book.completedAt=new Date().toISOString();book.status='completed';}
  await persist();
- await recordReadingSession(book,previous,next);
+ const savedSession=await recordReadingSession(book,previous,next);
+ rememberQuickUndo(book,previous,previousStatus,previousCompletedAt,savedSession?savedSession.id:null);
  if(clamped)message('Page cannot exceed '+book.totalPages+', so it was set to '+book.totalPages+'.');
 }
 function quickStepProgress(id,inputId,delta){
@@ -3506,6 +3586,7 @@ async function saveBook(e){
  setBookSource(b.id,$('bookSourceSelect').value,$('sourceDueDate').value);
  closeModal();
  await persist();
+ if(previousBook&&b.currentPage!==previousPage)clearQuickUndo(b.id);
  if(previousBook&&b.currentPage>previousPage)await recordReadingSession(b,previousPage,b.currentPage);
  if(clamped)message('Page cannot exceed '+b.totalPages+', so it was set to '+b.totalPages+'.');
 }
@@ -3525,6 +3606,7 @@ async function removeBook(id){
   if(error){books.splice(index,0,removed);render();noteSyncProblem('books','Could not remove book from cloud: '+error.message);message('Could not remove from cloud: '+error.message,true);return;}
  }
  await persist();
+ clearQuickUndo(id);
  lastRemovedBook=removed;lastRemovedIndex=index;lastRemovedBookKind=bookKind(removed);if(lastRemovedBookKind)setBookKind(removed.id,'');
  lastRemovedBookSource=bookSource(removed);if(lastRemovedBookSource)setBookSource(removed.id,'owned');
  showUndoToast('“'+removed.title+'” removed.');
@@ -4198,7 +4280,7 @@ async function deleteReadingPlan(){const plan=activeReadingPlan();if(!plan)retur
 
 // --- Init: exported handlers, startup, service worker ---
 // Keep existing inline HTML button handlers working.
-Object.assign(window,{openAdd,closeModal,saveBook,openBookDetails,closeBookDetails,openBookInKnowledge,lookupBookCovers,forgotPassword,setLibrarySearch,undoRemoveBook,saveGoal,saveGoalFromSettings,setView,setInsightsYear,changeCalendarMonth,saveAnnualGoal,editBook,startBook,setFocusBook,toggleFocusFromForm,removeBook,removeBookFromForm,selectStatusFilter,selectAllStatuses,exportExcel,quickSaveProgress,quickAddProgress,quickStepProgress,logPastReadingSession,editReadingSession,renderKnowledge,selectKnowledgeBook,renderKnowledgeSearch,openKnowledgeMatch,viewSelectedBookDetails,saveBookKnowledge,addKnowledgeQuote,editKnowledgeQuote,addDetailsQuote,deleteKnowledgeQuote,createPlanFromUnread,createEmptyReadingPlan,selectReadingPlan,addBooksToPlan,renderPlanSetupPanel,setPlanSetupSelection,submitPlanSetup,planSetupContinue,planSetupBack,selectPlanFromCascade,renderPlanCascadeMenus,closeReadingPlanMenus,setDefaultReadingPlan,saveReadingPlanSettings,configurePlanBook,advancePlanChapters,movePlanBook,makePlanBookCurrent,removePlanBook,markPlanCompleted,deleteReadingPlan,renderReadingPlans,selectPlanDay,changePlanCalendarMonth,completePlanAssignment,unablePlanAssignment});
+Object.assign(window,{openAdd,closeModal,saveBook,openBookDetails,closeBookDetails,openBookInKnowledge,lookupBookCovers,forgotPassword,setLibrarySearch,undoRemoveBook,saveGoal,saveGoalFromSettings,setView,setInsightsYear,changeCalendarMonth,saveAnnualGoal,editBook,startBook,setFocusBook,toggleFocusFromForm,removeBook,removeBookFromForm,selectStatusFilter,selectAllStatuses,exportExcel,quickSaveProgress,quickAddProgress,quickStepProgress,undoQuickSave,logPastReadingSession,editReadingSession,renderKnowledge,selectKnowledgeBook,renderKnowledgeSearch,openKnowledgeMatch,viewSelectedBookDetails,saveBookKnowledge,addKnowledgeQuote,editKnowledgeQuote,addDetailsQuote,deleteKnowledgeQuote,createPlanFromUnread,createEmptyReadingPlan,selectReadingPlan,addBooksToPlan,renderPlanSetupPanel,setPlanSetupSelection,submitPlanSetup,planSetupContinue,planSetupBack,selectPlanFromCascade,renderPlanCascadeMenus,closeReadingPlanMenus,setDefaultReadingPlan,saveReadingPlanSettings,configurePlanBook,advancePlanChapters,movePlanBook,makePlanBookCurrent,removePlanBook,markPlanCompleted,deleteReadingPlan,renderReadingPlans,selectPlanDay,changePlanCalendarMonth,completePlanAssignment,unablePlanAssignment});
 async function init(){
  // Show the locally saved shelf immediately, before waiting on the session,
  // so the page never sits on hardcoded zeros.
