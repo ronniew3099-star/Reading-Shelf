@@ -1574,6 +1574,19 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .category-manager-name{flex:1;min-width:0;font:13px Arial;color:var(--ink)}
 .category-manager-count{font:11px Arial;color:var(--muted);white-space:nowrap}
 @media(max-width:440px){.category-add-row{flex-direction:column;align-items:stretch}}
+/* ===== 19. Session history pagination (Ronnie, Dec 2) ===== */
+/* The Home "Recent sessions" list used to stop at the 6 newest
+   sessions with no way back. It now pages through every session,
+   10 to a page, back to the first one ever recorded; the book
+   details session list pages the same way so its Edit buttons
+   stay reachable on old sessions too. Both pagers reuse the
+   library pager's .library-pagination button styling; these
+   rules only lay out the row, the range text and the ellipsis
+   used when there are too many page numbers to show at once. */
+.history-pagination-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
+.history-pagination-row .library-range{font:12px Arial;color:var(--muted)}
+.page-ellipsis{font:12px Arial;color:var(--muted);padding:0 2px;align-self:center}
+.book-details-section .history-pagination-row{margin-top:6px}
 </style>
 </head>
 <body>
@@ -1631,6 +1644,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 <section class="history-panel" aria-labelledby="historyTitle">
   <div class="section-head" style="margin:0 0 8px"><h3 id="historyTitle">Recent sessions</h3><span>Progress increases are recorded here</span></div>
   <div class="history-list" id="historyList"><div class="history-empty">No reading sessions yet. Update a book page to record your first session.</div></div>
+  <div class="history-pagination-row"><span class="library-range" id="historyRange" aria-live="polite"></span><div class="library-pagination" id="historyPagination" aria-label="Session pages"></div></div>
 </section>
 </section>
 <section id="libraryView" class="app-view" hidden>
@@ -2904,9 +2918,30 @@ function openKnowledgeMatch(bookId,kind,target){
 function viewSelectedBookDetails(){if(selectedKnowledgeBook)openBookDetails(selectedKnowledgeBook);}
 
 // --- Library: history, book cards, details page, filters, main render ---
+const HISTORY_PAGE_SIZE=10;
+let historyPage=1;
+function sessionPageNumbers(current,total){
+ if(total<=7)return Array.from({length:total},(_,i)=>i+1);
+ const keep=[...new Set([1,2,total-1,total,current-1,current,current+1].filter(n=>n>=1&&n<=total))].sort((a,b)=>a-b);
+ const out=[];let prev=0;
+ keep.forEach(n=>{if(prev&&n-prev>1)out.push('…');out.push(n);prev=n;});
+ return out;
+}
+function sessionPagerHTML(current,total,goFn,deltaFn){
+ const nums=sessionPageNumbers(current,total).map(n=>n==='…'?'<span class="page-ellipsis" aria-hidden="true">…</span>':`<button type="button" class="page-number ${n===current?'active':''}" onclick="${goFn}(${n})" aria-label="Page ${n}" aria-current="${n===current?'page':'false'}">${n}</button>`).join('');
+ return `<button type="button" class="page-arrow" onclick="${deltaFn}(-1)" ${current===1?'disabled':''} aria-label="Previous page">‹</button>${nums}<button type="button" class="page-arrow" onclick="${deltaFn}(1)" ${current===total?'disabled':''} aria-label="Next page">›</button>`;
+}
+function goHistoryPage(n){historyPage=n;renderReadingHistory();}
+function changeHistoryPage(delta){historyPage+=delta;renderReadingHistory();const head=document.getElementById('historyTitle');if(head)head.scrollIntoView({block:'nearest',behavior:scrollBehavior()});}
 function renderReadingHistory(){
- const recent=readingSessions.slice().sort((a,b)=>(b.sessionDate||'').localeCompare(a.sessionDate||'')||(b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,6);
- $('historyList').innerHTML=recent.length?recent.map(s=>`<div class="history-entry"><span><strong>${esc(s.bookTitle||books.find(b=>b.id===s.bookId)?.title||'Book')}</strong><br><span style="color:var(--muted)">${esc(s.sessionDate||'')}</span></span><span>Pages ${Number(s.startPage)||0}–${Number(s.endPage)||0} · <strong>+${Number(s.pagesRead)||0}</strong></span></div>`).join(''):'<div class="history-empty">No reading sessions yet. Update a book page to record your first session.</div>';
+ const all=readingSessions.slice().sort((a,b)=>(b.sessionDate||'').localeCompare(a.sessionDate||'')||(b.createdAt||'').localeCompare(a.createdAt||''));
+ const totalPages=Math.max(1,Math.ceil(all.length/HISTORY_PAGE_SIZE));
+ historyPage=Math.min(Math.max(1,historyPage),totalPages);
+ const start=(historyPage-1)*HISTORY_PAGE_SIZE;
+ const page=all.slice(start,start+HISTORY_PAGE_SIZE);
+ $('historyList').innerHTML=page.length?page.map(s=>`<div class="history-entry"><span><strong>${esc(s.bookTitle||books.find(b=>b.id===s.bookId)?.title||'Book')}</strong><br><span style="color:var(--muted)">${esc(s.sessionDate||'')}</span></span><span>Pages ${Number(s.startPage)||0}–${Number(s.endPage)||0} · <strong>+${Number(s.pagesRead)||0}</strong></span></div>`).join(''):'<div class="history-empty">No reading sessions yet. Update a book page to record your first session.</div>';
+ const pager=$('historyPagination');if(pager)pager.innerHTML=all.length>HISTORY_PAGE_SIZE?sessionPagerHTML(historyPage,totalPages,'goHistoryPage','changeHistoryPage'):'';
+ const range=$('historyRange');if(range)range.textContent=all.length?`Showing ${start+1}–${Math.min(start+HISTORY_PAGE_SIZE,all.length)} of ${all.length} sessions`:'';
 }
 function statusKey(value){
  const raw=String(value||'').trim().toLowerCase().replace(/[ _]+/g,'-');
@@ -2930,6 +2965,10 @@ function bookCardHTML(b){
  return `<article class="book"><button type="button" class="cover-button" onclick="openBookDetails('${b.id}')" aria-label="View details for ${esc(b.title)}">${coverHTML(b)}</button><div class="book-details" style="min-width:0;flex:1"><h4><button type="button" class="book-title-button" data-book-id="${esc(b.id)}" onclick="openBookDetails('${b.id}')" aria-label="View details for ${esc(b.title)}">${esc(b.title)}</button></h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p>${ratingStaticHTML(b.rating)}${progress}<div class="book-actions">${action}<button class="mini" onclick="editBook('${b.id}')">Edit</button></div></div></article>`;
 }
 let detailsBookId='';
+const DETAILS_SESSIONS_PAGE_SIZE=10;
+let detailsSessionsPage=1,detailsSessionsFor='';
+function goDetailsSessionsPage(n){detailsSessionsPage=n;renderBookDetails();}
+function changeDetailsSessionsPage(delta){detailsSessionsPage+=delta;renderBookDetails();}
 function openBookDetails(id){const b=books.find(x=>String(x.id)===String(id));if(!b)return;detailsBookId=String(b.id);renderBookDetails();setView('book');const title=$('bookDetailsTitle');if(title)title.focus({preventScroll:true});}
 function closeBookDetails(){setView('library');if(detailsBookId){const btn=document.querySelector('.book-title-button[data-book-id="'+detailsBookId+'"]');if(btn)btn.focus({preventScroll:true});}}
 function openBookInKnowledge(id){selectKnowledgeBook(String(id));setView('knowledge');}
@@ -2943,7 +2982,13 @@ function renderBookDetails(){
  const progress=b.totalPages?`<div class="progress"><div style="width:${pct(b)}%"></div></div><p>Page ${b.currentPage||0} of ${b.totalPages} · ${pct(b)}% complete</p>`:`<p>Page ${b.currentPage||0} · total pages not set</p>`;
  const dates=bookDatesHTML(b)||'<p class="book-dates">No dates recorded yet.</p>';
  const sessions=readingSessions.filter(s=>String(s.bookId)===String(b.id)).slice().sort((a,c)=>String(c.sessionDate||'').localeCompare(String(a.sessionDate||''))||String(c.createdAt||'').localeCompare(String(a.createdAt||'')));
- const sessionRows=sessions.length?sessions.map(s=>`<div class="session-row"><span><strong>${esc(fmtDate(s.sessionDate))}</strong></span><span>Pages ${Number(s.startPage)||0}–${Number(s.endPage)||0} · ${Number(s.pagesRead)||0} pages read <button class="mini" type="button" onclick="editReadingSession('${s.id}')">Edit</button></span></div>`).join(''):'<p class="empty">No reading sessions recorded for this book yet.</p>';
+ if(detailsSessionsFor!==String(b.id)){detailsSessionsFor=String(b.id);detailsSessionsPage=1;}
+ const sessionsTotalPages=Math.max(1,Math.ceil(sessions.length/DETAILS_SESSIONS_PAGE_SIZE));
+ detailsSessionsPage=Math.min(Math.max(1,detailsSessionsPage),sessionsTotalPages);
+ const sessionsStart=(detailsSessionsPage-1)*DETAILS_SESSIONS_PAGE_SIZE;
+ const pageSessions=sessions.slice(sessionsStart,sessionsStart+DETAILS_SESSIONS_PAGE_SIZE);
+ const sessionRows=pageSessions.length?pageSessions.map(s=>`<div class="session-row"><span><strong>${esc(fmtDate(s.sessionDate))}</strong></span><span>Pages ${Number(s.startPage)||0}–${Number(s.endPage)||0} · ${Number(s.pagesRead)||0} pages read <button class="mini" type="button" onclick="editReadingSession('${s.id}')">Edit</button></span></div>`).join(''):'<p class="empty">No reading sessions recorded for this book yet.</p>';
+ const sessionsPager=sessions.length>DETAILS_SESSIONS_PAGE_SIZE?`<div class="history-pagination-row"><span class="library-range">Showing ${sessionsStart+1}–${Math.min(sessionsStart+DETAILS_SESSIONS_PAGE_SIZE,sessions.length)} of ${sessions.length} sessions</span><div class="library-pagination" aria-label="Session pages">${sessionPagerHTML(detailsSessionsPage,sessionsTotalPages,'goDetailsSessionsPage','changeDetailsSessionsPage')}</div></div>`:'';
  const pastLogForm=st==='reading'?`<h4 style="margin-top:16px">Log reading for a past day</h4><p>Use this when you read earlier but forgot to update the book that day.</p><div class="past-reading-form"><label>Date<input id="pastSessionDate" type="date" value="${localDateString()}" max="${localDateString()}" aria-label="Reading date"></label><label>Pages read<input id="pastSessionPages" type="number" min="1" placeholder="10" aria-label="Pages read"></label><label>End page<input id="pastSessionEnd" type="number" min="1" max="${b.totalPages||999999}" value="${b.currentPage||''}" aria-label="End page"></label></div><button class="primary" type="button" onclick="logPastReadingSession('${b.id}')">Save past reading</button>`:'';
  const planNames=[...new Set(readingPlanBooks.filter(i=>String(i.book_id)===String(b.id)).map(i=>{const p=readingPlans.find(p=>String(p.id)===String(i.plan_id));return p?(p.name||'Untitled plan'):null}).filter(Boolean))];
  const plansLine=planNames.length?esc(planNames.join(' · ')):'Not in a reading plan.';
@@ -2953,7 +2998,7 @@ function renderBookDetails(){
  const detailsQuotes=knowledgeQuotes.filter(q=>String(q.bookId)===String(b.id)).sort((a,c)=>String(c.createdAt||'').localeCompare(String(a.createdAt||'')));
  const previewQuotes=detailsQuotes.slice(0,3).map(q=>`<blockquote class="knowledge-preview-quote">“${esc(q.quoteText)}”${q.pageReference?' · p. '+esc(q.pageReference):''}</blockquote>`).join('')+(detailsQuotes.length>3?`<p class="knowledge-preview-more">And ${detailsQuotes.length-3} more saved quote${detailsQuotes.length-3===1?'':'s'} — open Knowledge to see them all.</p>`:'');
  const knowledgePreview=hasKnowledge?`<div class="knowledge-preview">${previewSections}${previewQuotes}</div>`:'<p>No notes or quotes saved for this book yet.</p>';
- wrap.innerHTML=`<div class="book-details-panel"><div class="book-details-main">${coverHTML(b)}<div class="book-details-info"><h3 id="bookDetailsTitle" tabindex="-1">${esc(b.title)}</h3><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p><p>Status: ${esc(statusLabel(b.status))}</p>${ratingStaticHTML(b.rating)}${progress}${dates}${quickBox}<div class="book-actions">${action}<button class="mini" onclick="editBook('${b.id}')">Edit</button></div></div></div><div class="book-details-section"><h4>Reading sessions</h4>${sessionRows}${pastLogForm}</div><div class="book-details-section"><h4>Reading plan</h4><p>${plansLine}</p></div><div class="book-details-section"><h4>Knowledge</h4>${knowledgePreview}<div class="book-actions"><button class="mini" onclick="openBookInKnowledge('${b.id}')">Open in Knowledge</button></div><h4 style="margin-top:16px">Add a quote</h4><div class="quote-form"><textarea id="detailsQuoteText" placeholder="Write or paste the quotation…" aria-label="Quotation"></textarea><input id="detailsQuotePage" type="text" placeholder="Page / location" aria-label="Page reference"><input id="detailsQuoteNote" type="text" placeholder="Your note about this quote" aria-label="Personal note" style="grid-column:1/-1"></div><button class="primary" type="button" onclick="addDetailsQuote()">Save quote</button></div></div>`;
+ wrap.innerHTML=`<div class="book-details-panel"><div class="book-details-main">${coverHTML(b)}<div class="book-details-info"><h3 id="bookDetailsTitle" tabindex="-1">${esc(b.title)}</h3><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p><p>Status: ${esc(statusLabel(b.status))}</p>${ratingStaticHTML(b.rating)}${progress}${dates}${quickBox}<div class="book-actions">${action}<button class="mini" onclick="editBook('${b.id}')">Edit</button></div></div></div><div class="book-details-section"><h4>Reading sessions</h4>${sessionRows}${sessionsPager}${pastLogForm}</div><div class="book-details-section"><h4>Reading plan</h4><p>${plansLine}</p></div><div class="book-details-section"><h4>Knowledge</h4>${knowledgePreview}<div class="book-actions"><button class="mini" onclick="openBookInKnowledge('${b.id}')">Open in Knowledge</button></div><h4 style="margin-top:16px">Add a quote</h4><div class="quote-form"><textarea id="detailsQuoteText" placeholder="Write or paste the quotation…" aria-label="Quotation"></textarea><input id="detailsQuotePage" type="text" placeholder="Page / location" aria-label="Page reference"><input id="detailsQuoteNote" type="text" placeholder="Your note about this quote" aria-label="Personal note" style="grid-column:1/-1"></div><button class="primary" type="button" onclick="addDetailsQuote()">Save quote</button></div></div>`;
 }
 function renderGoalProgress(){
  const el=$('goalProgress');if(!el)return;
