@@ -1769,6 +1769,34 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .pref-switch input:checked+.pref-switch-track::after{left:21px}
 .pref-switch input:focus-visible+.pref-switch-track{outline:2px solid var(--green);outline-offset:2px}
 .pref-switch-state{font:600 12px Arial;color:var(--green);min-width:22px}
+/* ===== 28. Inline session editing (Ronnie, Dec 3,
+   parked item 1) ===== */
+/* Tapping Edit on a session row - Home's Recent sessions
+   or the book details page - turns that row into a
+   one-line editor in place instead of opening a modal:
+   date, pages read, end page, Save and Cancel on a single
+   line at phone width (the approved one-line recipe: date
+   104px at 11px, pages 42px, end 52px, Save 42px, Cancel
+   a 32px x glyph, 5px gaps, the line about 27px tall).
+   The fields carry no visible labels - each keeps its
+   full name as an aria-label, and Cancel's aria-label
+   stays "Cancel editing", so a screen reader hears
+   everything in full. */
+.history-entry.session-editing,.session-row.session-editing{display:block}
+.session-edit-title{display:block;font:600 12px Arial;color:var(--ink);margin:0 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.session-edit-line{display:flex;flex-wrap:nowrap;align-items:center;gap:5px;width:100%}
+.session-edit-line input{border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);padding:5px 4px;min-width:0;box-sizing:border-box}
+.session-edit-line input[type="date"]{width:104px;flex:0 0 auto;font:11px Arial;padding:5px 2px 5px 4px}
+.session-edit-line input[type="number"]{font:12px Arial;-moz-appearance:textfield;appearance:textfield}
+.session-edit-line input::-webkit-outer-spin-button,.session-edit-line input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.session-edit-line .se-pages{width:42px;flex:0 0 auto}
+.session-edit-line .se-end{width:52px;flex:0 0 auto}
+.session-edit-line input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 2px rgba(41,75,59,.18)}
+.session-edit-line button{border:0;border-radius:6px;font:600 11px Arial;padding:7px 8px;flex:0 0 auto;cursor:pointer;line-height:1}
+.session-edit-line button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.session-edit-line .se-save{background:var(--green);color:#fff;min-width:42px}
+.session-edit-line .se-save:hover{background:#1E3629}
+.session-edit-line .se-cancel{background:var(--green2);color:var(--green);width:32px;padding:7px 0;font-size:13px}
 </style>
 </head>
 <body>
@@ -2817,18 +2845,74 @@ async function syncEditedReadingSession(session){
   saveReadingSessions();noteSyncSuccess('sessions');
  }catch(err){noteSyncProblem('sessions','Reading session updated on this device, but cloud sync failed: '+err.message);message('Reading session updated on this device, but cloud sync failed: '+err.message,true);}
 }
-async function editReadingSession(sessionId){
- const session=readingSessions.find(s=>String(s.id)===String(sessionId));if(!session)return false;
+// --- Inline session editing (Ronnie, Dec 3, parked
+// item 1): tapping Edit on a session row - Home's Recent
+// sessions or the book details page - turns that row into
+// a one-line editor in place (date, pages read, end page,
+// Save, Cancel) instead of opening the modal editor this
+// replaces. One row edits at a time (sessionEdit), the
+// same one-at-a-time rule as the card editors: opening
+// another row's editor closes the open one without
+// saving, and Cancel puts the row back exactly as it was.
+// Saving runs the path the modal editor ran - validate,
+// mutate the session, save, re-render, let the session's
+// end page lift the book, then sync the cloud row (a sync
+// failure is reported by syncEditedReadingSession, never
+// silent). A refusal (bad date, pages read of zero, an
+// end page beyond the book) shows the in-app notice and
+// leaves the editor open, like the card editors.
+let sessionEdit={id:''};
+let sessionEditWired=false;
+function wireSessionEditors(){
+ if(sessionEditWired)return;sessionEditWired=true;
+ document.addEventListener('keydown',e=>{
+  const input=e.target&&e.target.closest?e.target.closest('[data-session-field]'):null;
+  if(!input)return;
+  const id=input.getAttribute('data-session-id');
+  if(e.key==='Enter'){e.preventDefault();saveSessionEdit(id,input);}
+  else if(e.key==='Escape'){e.preventDefault();cancelSessionEdit();}
+ });
+}
+function sessionEditLineHTML(s){
+ return `<div class="session-edit-line"><input type="date" data-session-field="date" data-session-id="${esc(s.id)}" value="${esc(s.sessionDate||'')}" aria-label="Session date"><input type="number" class="se-pages" data-session-field="pages" data-session-id="${esc(s.id)}" value="${Number(s.pagesRead)||0}" aria-label="Pages read"><input type="number" class="se-end" data-session-field="end" data-session-id="${esc(s.id)}" value="${Number(s.endPage)||0}" aria-label="End page"><button type="button" class="se-save" onclick="saveSessionEdit('${s.id}',this)" aria-label="Save session">Save</button><button type="button" class="se-cancel" onclick="cancelSessionEdit()" aria-label="Cancel editing">&#10005;</button></div>`;
+}
+function startSessionEdit(id){
+ wireSessionEditors();
+ sessionEdit={id:String(id)};
+ renderReadingHistory();renderBookDetails();
+ // The same session can be listed on Home and on its
+ // book's page at once; focus the editor in the view
+ // that is actually on screen.
+ const inputs=document.querySelectorAll('[data-session-field="date"][data-session-id="'+CSS.escape(String(id))+'"]');
+ for(const input of inputs){if(input.getClientRects().length){input.focus();break;}}
+}
+function cancelSessionEdit(){
+ if(!sessionEdit.id)return;
+ sessionEdit={id:''};
+ renderReadingHistory();renderBookDetails();
+}
+function sessionEditLineFor(id,el){
+ // The same session can be listed on Home and on its
+ // book's page at once, each with its own editor while
+ // one is open: read the values from the editor that
+ // was actually used (the element passed in), else the
+ // one in the view on screen.
+ if(el&&el.closest){const line=el.closest('.session-edit-line');if(line)return line;}
+ const inputs=document.querySelectorAll('[data-session-field="date"][data-session-id="'+CSS.escape(String(id))+'"]');
+ for(const input of inputs){if(input.getClientRects().length)return input.closest('.session-edit-line');}
+ return inputs.length?inputs[0].closest('.session-edit-line'):null;
+}
+async function saveSessionEdit(id,el){
+ const session=readingSessions.find(s=>String(s.id)===String(id));
+ if(!session){sessionEdit={id:''};renderReadingHistory();renderBookDetails();return;}
  const book=books.find(b=>String(b.id)===String(session.bookId));
- const values=await askFields('Edit reading session','Change the date or page numbers for this session.',[
-  {key:'sessionDate',label:'Date',type:'date',value:session.sessionDate||''},
-  {key:'pagesRead',label:'Pages read',type:'number',value:Number(session.pagesRead)||0},
-  {key:'endPage',label:'End page',type:'number',value:Number(session.endPage)||0}
- ],'Save changes');
- if(!values)return false;
- const date=String(values.sessionDate||''),pagesRead=Number(values.pagesRead),endPage=Number(values.endPage);
+ const line=sessionEditLineFor(id,el);
+ const dateInput=line?line.querySelector('[data-session-field="date"]'):null,pagesInput=line?line.querySelector('[data-session-field="pages"]'):null,endInput=line?line.querySelector('[data-session-field="end"]'):null;
+ if(!dateInput||!pagesInput||!endInput)return;
+ const date=String(dateInput.value||''),pagesRead=Number(pagesInput.value),endPage=Number(endInput.value);
  const error=validateSessionValues(book,date,pagesRead,endPage);
- if(error){await showNotice('Check the session details',error);return false;}
+ if(error){await showNotice('Check the session details',error);if(dateInput)dateInput.focus();return;}
+ sessionEdit={id:''};
  session.sessionDate=date;session.pagesRead=pagesRead;session.startPage=endPage-pagesRead;session.endPage=endPage;
  if(book)session.bookTitle=book.title||session.bookTitle||'';
  saveReadingSessions();renderReadingHistory();renderInsights();renderBookDetails();
@@ -2836,7 +2920,6 @@ async function editReadingSession(sessionId){
  await syncEditedReadingSession(session);
  renderReadingHistory();renderInsights();renderBookDetails();
  message('Reading session updated.');
- return true;
 }
 // --- Item 2 (Ronnie, Dec 2): deleting a session removes
 // that one history entry entirely. Totals, streaks and day
@@ -3752,7 +3835,7 @@ function renderReadingHistory(){
  historyPage=Math.min(Math.max(1,historyPage),totalPages);
  const start=(historyPage-1)*HISTORY_PAGE_SIZE;
  const page=all.slice(start,start+HISTORY_PAGE_SIZE);
- $('historyList').innerHTML=page.length?page.map(s=>`<div class="history-entry"><span><strong>${esc(s.bookTitle||books.find(b=>b.id===s.bookId)?.title||'Book')}</strong><br><span style="color:var(--muted)">${esc(s.sessionDate||'')}</span></span><span>Pages ${Number(s.startPage)||0}–${Number(s.endPage)||0} · <strong>+${Number(s.pagesRead)||0}</strong> <button class="mini" type="button" onclick="editReadingSession('${s.id}')">Edit</button> <button class="mini" type="button" onclick="deleteReadingSession('${s.id}')">Delete</button></span></div>`).join(''):'<div class="history-empty">No reading sessions yet. Update a book page to record your first session.</div>';
+ $('historyList').innerHTML=page.length?page.map(s=>sessionEdit.id===String(s.id)?`<div class="history-entry session-editing"><span class="session-edit-title">${esc(s.bookTitle||books.find(b=>b.id===s.bookId)?.title||'Book')}</span>${sessionEditLineHTML(s)}</div>`:`<div class="history-entry"><span><strong>${esc(s.bookTitle||books.find(b=>b.id===s.bookId)?.title||'Book')}</strong><br><span style="color:var(--muted)">${esc(s.sessionDate||'')}</span></span><span>Pages ${Number(s.startPage)||0}–${Number(s.endPage)||0} · <strong>+${Number(s.pagesRead)||0}</strong> <button class="mini" type="button" onclick="startSessionEdit('${s.id}')">Edit</button> <button class="mini" type="button" onclick="deleteReadingSession('${s.id}')">Delete</button></span></div>`).join(''):'<div class="history-empty">No reading sessions yet. Update a book page to record your first session.</div>';
  const pager=$('historyPagination');if(pager)pager.innerHTML=all.length>HISTORY_PAGE_SIZE?sessionPagerHTML(historyPage,totalPages,'goHistoryPage','changeHistoryPage'):'';
  const range=$('historyRange');if(range)range.textContent=all.length?`Showing ${start+1}–${Math.min(start+HISTORY_PAGE_SIZE,all.length)} of ${all.length} sessions`:'';
 }
@@ -3818,7 +3901,7 @@ function renderBookDetails(){
  detailsSessionsPage=Math.min(Math.max(1,detailsSessionsPage),sessionsTotalPages);
  const sessionsStart=(detailsSessionsPage-1)*DETAILS_SESSIONS_PAGE_SIZE;
  const pageSessions=sessions.slice(sessionsStart,sessionsStart+DETAILS_SESSIONS_PAGE_SIZE);
- const sessionRows=pageSessions.length?pageSessions.map(s=>`<div class="session-row"><span><strong>${esc(fmtDate(s.sessionDate))}</strong></span><span>Pages ${Number(s.startPage)||0}–${Number(s.endPage)||0} · ${Number(s.pagesRead)||0} pages read <button class="mini" type="button" onclick="editReadingSession('${s.id}')">Edit</button> <button class="mini" type="button" onclick="deleteReadingSession('${s.id}')">Delete</button></span></div>`).join(''):'<p class="empty">No reading sessions recorded for this book yet.</p>';
+ const sessionRows=pageSessions.length?pageSessions.map(s=>sessionEdit.id===String(s.id)?`<div class="session-row session-editing"><span class="session-edit-title">Reading session</span>${sessionEditLineHTML(s)}</div>`:`<div class="session-row"><span><strong>${esc(fmtDate(s.sessionDate))}</strong></span><span>Pages ${Number(s.startPage)||0}–${Number(s.endPage)||0} · ${Number(s.pagesRead)||0} pages read <button class="mini" type="button" onclick="startSessionEdit('${s.id}')">Edit</button> <button class="mini" type="button" onclick="deleteReadingSession('${s.id}')">Delete</button></span></div>`).join(''):'<p class="empty">No reading sessions recorded for this book yet.</p>';
  const sessionsPager=sessions.length>DETAILS_SESSIONS_PAGE_SIZE?`<div class="history-pagination-row"><span class="library-range">Showing ${sessionsStart+1}–${Math.min(sessionsStart+DETAILS_SESSIONS_PAGE_SIZE,sessions.length)} of ${sessions.length} sessions</span><div class="library-pagination" aria-label="Session pages">${sessionPagerHTML(detailsSessionsPage,sessionsTotalPages,'goDetailsSessionsPage','changeDetailsSessionsPage')}</div></div>`:'';
  const pastLogForm=st==='reading'?`<h4 style="margin-top:16px">Log reading for a past day</h4><p>Use this when you read earlier but forgot to update the book that day.</p><div class="past-reading-form"><label>Date<input id="pastSessionDate" type="date" value="${localDateString()}" max="${localDateString()}" aria-label="Reading date"></label><label>Pages read<input id="pastSessionPages" type="number" min="1" placeholder="10" aria-label="Pages read"></label><label>End page<input id="pastSessionEnd" type="number" min="1" max="${b.totalPages||999999}" value="${b.currentPage||''}" aria-label="End page"></label></div><button class="primary" type="button" onclick="logPastReadingSession('${b.id}')">Save past reading</button>`:'';
  const planNames=[...new Set(readingPlanBooks.filter(i=>String(i.book_id)===String(b.id)).map(i=>{const p=readingPlans.find(p=>String(p.id)===String(i.plan_id));return p?(p.name||'Untitled plan'):null}).filter(Boolean))];
@@ -4077,32 +4160,30 @@ async function undoQuickSave(id){
  renderReadingHistory();renderInsights();
  message('Undid the last page change for “'+book.title+'”.');
 }
-// --- Item 5 (Ronnie, Dec 2): saving a lower page is a
-// correction. When the correction reaches into the book's
-// recorded sessions - the new page falls below where the
-// latest session ended - the reader chooses how to fix it,
-// with both choices explained in plain words in the dialog:
-//   Full edit: the session editor opens on the session the
-//   correction touches, so the reader fixes the past entry
-//   themselves. The page correction is held while they do:
-//   cancelling out of the editor changes nothing at all;
-//   saving an edit applies the held correction to the
-//   book's page afterwards (unless their edit already moved
-//   the page itself).
-//   Simple correction: no editor. The book's page is set,
-//   and the newest sessions are reduced by the correction
-//   amount - a session's range end moves down, and a
-//   session reduced to nothing is removed - so the day
-//   totals show the corrected figures. The walk consumes
-//   the correction from the newest sessions backwards and
-//   stops if the page order turns backwards (an earlier
-//   read-through of the same book), so a correction can
-//   never eat into a previous read-through's sessions.
-// When no session is touched, the old single confirm
-// stands unchanged. Either applied path is remembered by
-// the quick-save undo with snapshots of every session it
-// changed, so one Undo press restores the page and the
-// sessions together.
+// --- Saving a lower page is a correction. When the
+// correction reaches into the book's recorded sessions -
+// the new page falls below where the latest session
+// ended - the reader confirms once and the past days
+// absorb it (Ronnie, Dec 3, settling the Dec 2 item 5
+// choice: "It should let past days absorb it if it makes
+// sense"). The book's page is set, and the newest
+// sessions are reduced by the correction amount - a
+// session's range end moves down, and a session reduced
+// to nothing is removed - so the day totals show the
+// corrected figures. The walk consumes the correction
+// from the newest sessions backwards and stops if the
+// page order turns backwards (an earlier read-through
+// of the same book), so a correction can never eat into
+// a previous read-through's sessions; if the guards
+// leave part of the correction unabsorbed, what they
+// allow is applied and the page is still set. A reader
+// who wants to change a past entry themselves can do
+// it any time with the inline session editor on the
+// history and details rows. When no session is touched,
+// the old single confirm stands unchanged. The applied
+// correction is remembered by the quick-save undo with
+// snapshots of every session it changed, so one Undo
+// press restores the page and the sessions together.
 function bookSessionsNewestFirst(bookId){
  return readingSessions.filter(s=>String(s.bookId)===String(bookId)).slice().sort((a,c)=>String(c.sessionDate||'').localeCompare(String(a.sessionDate||''))||String(c.createdAt||'').localeCompare(String(a.createdAt||'')));
 }
@@ -4119,31 +4200,8 @@ async function lowerPageSave(book,next,previous,previousStatus,previousCompleted
   rememberQuickUndo(book,previous,previousStatus,previousCompletedAt,null);
   return true;
  }
- const choice=await showConfirmDialog({
-  title:'Save a lower page?',
-  message:'Your saved progress is page '+previous+', and your reading history says you read up to page '+(Number(latest.endPage)||0)+'. Saving page '+next+' changes that history, so choose how to fix it.\n\nFull edit: open the reading session this correction touches and change the past entry yourself, so the history says exactly what really happened.\n\nSimple correction: just fix the numbers. Your place in the book becomes page '+next+', and the most recent reading is reduced by '+(previous-next)+' page'+(previous-next===1?'':'s')+', so that day\u2019s page total shows the correction.',
-  choices:[
-   {value:'full',label:'Full edit \u2014 let me change the past session myself'},
-   {value:'simple',label:'Simple correction \u2014 fix the page and the totals for me'}
-  ],
-  choiceType:'radio',selectedValue:'simple',confirmLabel:'Continue'
- });
- if(!choice||!choice.length)return false;
- if(choice[0]==='full'){
-  const before=sessions.map(sessionSnapshot);
-  const saved=await editReadingSession(latest.id);
-  if(!saved)return false;
-  const afterById=new Map(bookSessionsNewestFirst(book.id).map(s=>[String(s.id),s]));
-  const changed=before.filter(snap=>{const now=afterById.get(String(snap.id));return now&&(Number(now.pagesRead)!==snap.pagesRead||Number(now.startPage)!==snap.startPage||Number(now.endPage)!==snap.endPage||String(now.sessionDate||'')!==snap.sessionDate);});
-  if(Number(book.currentPage)===previous){
-   applyPage();
-   await persist();
-   message('Your place in \u201C'+book.title+'\u201D is now page '+next+'.');
-  }
-  rememberQuickUndo(book,previous,previousStatus,previousCompletedAt,null,changed.length?changed:null);
-  return true;
- }
- // Simple correction: work out the whole plan first.
+ if(!(await askConfirm('Save a lower page?','Your saved progress is page '+previous+', and your reading history says you read up to page '+(Number(latest.endPage)||0)+'. Saving page '+next+' makes that your place in the book, and the most recent reading is reduced by '+(previous-next)+' page'+(previous-next===1?'':'s')+' so that day\u2019s page total shows the correction.','Save correction')))return false;
+ // Past days absorb the correction: work out the whole plan first.
  let remaining=previous-next;
  const plan=[];let lastEnd=Infinity;
  for(const s of sessions){
@@ -5011,7 +5069,7 @@ async function deleteReadingPlan(){const plan=activeReadingPlan();if(!plan)retur
 
 // --- Init: exported handlers, startup, service worker ---
 // Keep existing inline HTML button handlers working.
-Object.assign(window,{openAdd,closeModal,saveBook,openBookDetails,closeBookDetails,openBookInKnowledge,lookupBookCovers,forgotPassword,setLibrarySearch,viewBookInLibrary,viewStatBooks,undoRemoveBook,saveGoal,saveGoalFromSettings,setLearningLeisurePref,setView,setInsightsYear,changeCalendarMonth,saveAnnualGoal,editBook,startBook,startCardEdit,saveCardEdit,cancelCardEdit,setFocusBook,toggleFocusFromForm,removeBook,removeBookFromForm,archiveBook,unarchiveBook,deleteBook,selectStatusFilter,selectAllStatuses,exportExcel,quickSaveProgress,quickAddProgress,quickStepProgress,undoQuickSave,logPastReadingSession,editReadingSession,deleteReadingSession,renderKnowledge,selectKnowledgeBook,renderKnowledgeSearch,openKnowledgeMatch,viewSelectedBookDetails,saveBookKnowledge,addKnowledgeQuote,editKnowledgeQuote,addDetailsQuote,deleteKnowledgeQuote,createPlanFromUnread,createEmptyReadingPlan,selectReadingPlan,addBooksToPlan,renderPlanSetupPanel,setPlanSetupSelection,submitPlanSetup,planSetupContinue,planSetupBack,selectPlanFromCascade,renderPlanCascadeMenus,closeReadingPlanMenus,setDefaultReadingPlan,saveReadingPlanSettings,configurePlanBook,advancePlanChapters,movePlanBook,makePlanBookCurrent,removePlanBook,markPlanCompleted,deleteReadingPlan,renderReadingPlans,selectPlanDay,changePlanCalendarMonth,completePlanAssignment,unablePlanAssignment});
+Object.assign(window,{openAdd,closeModal,saveBook,openBookDetails,closeBookDetails,openBookInKnowledge,lookupBookCovers,forgotPassword,setLibrarySearch,viewBookInLibrary,viewStatBooks,undoRemoveBook,saveGoal,saveGoalFromSettings,setLearningLeisurePref,setView,setInsightsYear,changeCalendarMonth,saveAnnualGoal,editBook,startBook,startCardEdit,saveCardEdit,cancelCardEdit,setFocusBook,toggleFocusFromForm,removeBook,removeBookFromForm,archiveBook,unarchiveBook,deleteBook,selectStatusFilter,selectAllStatuses,exportExcel,quickSaveProgress,quickAddProgress,quickStepProgress,undoQuickSave,logPastReadingSession,startSessionEdit,saveSessionEdit,cancelSessionEdit,deleteReadingSession,renderKnowledge,selectKnowledgeBook,renderKnowledgeSearch,openKnowledgeMatch,viewSelectedBookDetails,saveBookKnowledge,addKnowledgeQuote,editKnowledgeQuote,addDetailsQuote,deleteKnowledgeQuote,createPlanFromUnread,createEmptyReadingPlan,selectReadingPlan,addBooksToPlan,renderPlanSetupPanel,setPlanSetupSelection,submitPlanSetup,planSetupContinue,planSetupBack,selectPlanFromCascade,renderPlanCascadeMenus,closeReadingPlanMenus,setDefaultReadingPlan,saveReadingPlanSettings,configurePlanBook,advancePlanChapters,movePlanBook,makePlanBookCurrent,removePlanBook,markPlanCompleted,deleteReadingPlan,renderReadingPlans,selectPlanDay,changePlanCalendarMonth,completePlanAssignment,unablePlanAssignment});
 async function init(){
  // Show the locally saved shelf immediately, before waiting on the session,
  // so the page never sits on hardcoded zeros.
