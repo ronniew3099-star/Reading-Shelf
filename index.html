@@ -1701,13 +1701,24 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
    edits at a time (cardEdit in the script); each editor is
    a small stacked form on the card with Save and Cancel.
    The guardrail: the pages editor sets TOTAL pages only -
-   the current page is never editable here. */
-.book .card-pencil{border:0;background:transparent;color:var(--muted);padding:1px 4px;margin-left:2px;font-size:11px;line-height:1;border-radius:4px;vertical-align:1px}
-.book .card-pencil:hover{background:var(--green2);color:var(--green)}
-.book .card-pencil:focus-visible{outline:2px solid var(--green);outline-offset:2px}
-.book .card-add-pages{border:0;background:transparent;color:var(--green);text-decoration:underline;padding:0;margin-left:4px;font:11px Arial}
-.book .card-add-pages:hover{color:#1E3629}
-.book .card-add-pages:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+   the current page is never editable here.
+   Parked item 2 (Ronnie, Dec 3, mock 2u) restyles those
+   pencils as labelled controls: ONE combined
+   "title/author" control (19px glyph + the area name in
+   11px) pinned at the top right of a flex title row, the
+   byline left as plain text; a "page count" control that
+   now sits on the page line ALWAYS (replacing the "Add
+   page count" link when no total is set), whose editor
+   may also CHANGE a total that exists; and a "due date"
+   control on the borrowed line. Aria-labels carry the
+   full action ("Edit title and author" etc.). */
+.book .card-edit-control{border:0;background:transparent;color:var(--muted);padding:7px 9px;margin-left:4px;font-size:19px;line-height:1;border-radius:6px;vertical-align:1px}
+.book .card-edit-control:hover{background:var(--green2);color:var(--green)}
+.book .card-edit-control:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.book .card-edit-control .card-area-word{font:600 11px Arial;letter-spacing:.3px;margin-left:5px;vertical-align:3px}
+.book h4.card-title-row{display:flex;align-items:flex-start;gap:2px}
+.book h4.card-title-row .book-title-button{flex:1;min-width:0}
+.book h4.card-title-row .card-edit-control{flex:none;margin-left:0}
 .card-inline-edit{display:grid;gap:6px;margin:2px 0 9px}
 .card-inline-edit input{width:100%;min-width:0;border:1px solid var(--green);border-radius:6px;background:#fff;padding:6px 8px;font:13px Arial;color:var(--ink);outline:none}
 .card-inline-edit input:focus{box-shadow:0 0 0 2px rgba(41,75,59,.18)}
@@ -3625,9 +3636,14 @@ async function saveCardEdit(id){
   await persist();
   message('Saved “'+title+'”.');
  }else if(cardEdit.kind==='pages'){
-  // The inline path only ever SETS a page count that was
-  // missing; changing one that exists stays in the modal.
-  if(book.totalPages){cardEdit={id:'',kind:''};render();message('“'+book.title+'” already has a page count. Use Edit to change it.');return;}
+  // The pages editor sets the TOTAL page count, and -
+  // since parked item 2 (Ronnie, Dec 3) put its control on
+  // the page line even when a total exists - it may also
+  // CHANGE a total that is already set, right from the
+  // card (it used to refuse and send him to the modal).
+  // It still never touches currentPage, and the guards
+  // stand: a whole number is required, and the total
+  // cannot drop below the page he is already on.
   const input=cardEditInput('pages',id);
   const raw=String(input?input.value:'').trim();
   const total=Number(raw);
@@ -3864,18 +3880,27 @@ function bookCardHTML(b){
  // text; every other block renders normally.
  const editing=cardEdit.id===String(b.id)?cardEdit.kind:'';
  const editActions=`<div class="card-edit-actions"><button type="button" class="mini card-save" onclick="saveCardEdit('${b.id}')">Save</button><button type="button" class="mini" onclick="cancelCardEdit()">Cancel</button></div>`;
+ // Parked item 2 (Ronnie, Dec 3, mock 2u): the card's edit
+ // controls are labelled pencils built by editControl -
+ // the glyph plus the area name it edits. The combined
+ // names control sits in a flex title row, pinned at the
+ // title block's top right as a sibling of the title link
+ // (never inside it); the byline below is plain text. The
+ // page-count control is always on the page line; the
+ // due-date control ends the borrowed line.
+ const editControl=(kind,area,aria)=>`<button type="button" class="card-edit-control" onclick="startCardEdit('${b.id}','${kind}')" aria-label="${aria}" title="${aria}">✎<span class="card-area-word">${area}</span></button>`;
  const head=editing==='names'
   ?`<div class="card-inline-edit"><input type="text" data-card-field="title" data-card-book="${esc(b.id)}" value="${esc(b.title)}" maxlength="200" aria-label="Book title"><input type="text" data-card-field="author" data-card-book="${esc(b.id)}" value="${esc(b.author||'')}" maxlength="200" placeholder="Author's name" aria-label="Author">${editActions}</div>`
-  :`<h4><button type="button" class="book-title-button" data-book-id="${esc(b.id)}" onclick="openBookDetails('${b.id}')" aria-label="View details for ${esc(b.title)}">${esc(b.title)}</button></h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}<button type="button" class="card-pencil" onclick="startCardEdit('${b.id}','names')" aria-label="Edit title and author for ${esc(b.title)}" title="Edit title and author">✎</button></p>`;
+  :`<h4 class="card-title-row"><button type="button" class="book-title-button" data-book-id="${esc(b.id)}" onclick="openBookDetails('${b.id}')" aria-label="View details for ${esc(b.title)}">${esc(b.title)}</button>${editControl('names','title/author','Edit title and author')}</h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p>`;
  const dueInfo=bookDueInfo(b);
- const duePencil=`<button type="button" class="card-pencil" onclick="startCardEdit('${b.id}','due')" aria-label="Change due date for ${esc(b.title)}" title="Change due date">✎</button>`;
+ const dueControl=editControl('due','due date','Edit due date');
  const borrowed=editing==='due'
   ?`<div class="card-inline-edit"><input type="date" data-card-field="due" data-card-book="${esc(b.id)}" value="${esc(dueInfo&&dueInfo.dueDate?dueInfo.dueDate:'')}" aria-label="Due date for ${esc(b.title)}">${editActions}</div>`
-  :(isBorrowed(b)?borrowedLineHTML(b).replace(/<\/p>$/,duePencil+'</p>'):'');
- const progress=b.totalPages?`<div class="progress"><div style="width:${pct(b)}%"></div></div><p style="margin-top:5px">Page ${b.currentPage||0} of ${b.totalPages} · ${pct(b)}% complete</p>`
-  :(editing==='pages'
-   ?`<div class="card-inline-edit"><input type="number" min="1" data-card-field="pages" data-card-book="${esc(b.id)}" placeholder="Total pages" aria-label="Total pages for ${esc(b.title)}">${editActions}</div>`
-   :`<p style="margin-top:5px">Page ${b.currentPage||0} · total pages not set<button type="button" class="card-add-pages" onclick="startCardEdit('${b.id}','pages')">Add page count</button></p>`);
+  :(isBorrowed(b)?borrowedLineHTML(b).replace(/<\/p>$/,dueControl+'</p>'):'');
+ const pagesEditor=`<div class="card-inline-edit"><input type="number" min="1" data-card-field="pages" data-card-book="${esc(b.id)}" value="${b.totalPages?b.totalPages:''}" placeholder="Total pages" aria-label="Total pages for ${esc(b.title)}">${editActions}</div>`;
+ const pagesControl=editControl('pages','page count','Edit page count');
+ const progress=b.totalPages?`<div class="progress"><div style="width:${pct(b)}%"></div></div>`+(editing==='pages'?pagesEditor:`<p style="margin-top:5px">Page ${b.currentPage||0} of ${b.totalPages} · ${pct(b)}% complete${pagesControl}</p>`)
+  :(editing==='pages'?pagesEditor:`<p style="margin-top:5px">Page ${b.currentPage||0} · total pages not set${pagesControl}</p>`);
  return `<article class="book"><button type="button" class="cover-button" onclick="openBookDetails('${b.id}')" aria-label="View details for ${esc(b.title)}">${coverHTML(b)}</button><div class="book-details" style="min-width:0;flex:1">${head}${borrowed}${ratingHTML(b.rating,b.id)}${progress}<div class="book-actions">${action}<button class="mini" onclick="editBook('${b.id}')">Edit</button><button class="mini" onclick="archiveBook('${b.id}')">Archive</button><button class="mini" onclick="removeBook('${b.id}')">Delete</button></div></div></article>`;
 }
 let detailsBookId='';
