@@ -1735,6 +1735,40 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .archive-entry-info p{margin:0 0 3px;font:12px Arial;color:var(--muted)}
 .archive-kind{display:inline-block;background:var(--green2);color:var(--green);border-radius:999px;padding:1px 8px;font:11px Arial}
 .archive-entry-actions{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+/* ===== 27. Batch 5: Settings personalization (Ronnie,
+   Dec 2, parked item 9) ===== */
+/* Settings gains a "Make it yours" card: a switch for the
+   Learning and leisure feature (off hides its Home panel,
+   the form's Reading kind choice and the tag line on the
+   details page - the tags themselves stay in storage, so
+   switching back on restores everything), a "How you use
+   the app" choice whose reading option is greyed out with
+   a Coming soon pill (tracking is the only real choice
+   today), and a OneNote entry that is likewise coming
+   soon. The switch state is a per-user preference: its own
+   local key plus a "prefs" member of the synced
+   reading_settings.app_state bundle. */
+.kind-panel[hidden]{display:none}
+.prefs-card .pref-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.prefs-card .pref-block{padding:12px 0;border-top:1px solid var(--line)}
+.prefs-card .pref-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.prefs-card .pref-name{font:600 14px Arial;color:var(--ink)}
+.prefs-card .pref-note{font:12px Arial;color:var(--muted)}
+.prefs-card .pref-block .pref-name{display:block;margin-bottom:8px}
+.prefs-card .pref-block .pref-note{margin:6px 0 0}
+.prefs-card .pref-option{display:flex;align-items:center;gap:8px;font:14px Arial;color:var(--ink);padding:5px 0;cursor:pointer}
+.prefs-card .pref-option input{width:17px;height:17px;accent-color:var(--green);flex:0 0 auto;margin:0}
+.prefs-card .is-disabled{opacity:.55}
+.prefs-card .pref-option.is-disabled{cursor:default}
+.prefs-card .coming-soon{font:600 11px Arial;color:var(--green);background:var(--green2);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.pref-switch{display:inline-flex;align-items:center;gap:9px;cursor:pointer;flex:0 0 auto;position:relative}
+.pref-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.pref-switch-track{width:42px;height:24px;border-radius:999px;background:#c9cfc9;position:relative;transition:background .15s;flex:0 0 auto}
+.pref-switch-track::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.pref-switch input:checked+.pref-switch-track{background:var(--green)}
+.pref-switch input:checked+.pref-switch-track::after{left:21px}
+.pref-switch input:focus-visible+.pref-switch-track{outline:2px solid var(--green);outline-offset:2px}
+.pref-switch-state{font:600 12px Arial;color:var(--green);min-width:22px}
 </style>
 </head>
 <body>
@@ -1785,7 +1819,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 <section class="currently"><div class="reading-card" id="currentCard"><div class="empty">No book selected yet. Add a book and choose “Mark as reading” to set your focus.</div></div>
 <div class="goal"><h4>Daily page goal</h4><p>A small daily target turns good intentions into finished books.</p><label for="goalInput">Pages per day</label><br><input id="goalInput" type="number" min="1" max="200" value="5"> <button class="mini" type="button" onclick="saveGoal()">Save goal</button> <span style="font:11px Arial;color:var(--muted)"> pages</span><p id="goalProgress" class="goal-progress" aria-live="polite"></p></div></section>
 <section class="also-reading" id="alsoReading" hidden><h4>Also reading</h4><div class="also-reading-list" id="alsoReadingList"></div></section>
-<section class="kind-panel" aria-labelledby="kindPanelTitle"><div class="section-head" style="margin:0 0 8px"><h3 id="kindPanelTitle">Learning and leisure</h3><span>One of each</span></div><div class="kind-slots"><div class="kind-slot" id="kindSlotLearning"></div><div class="kind-slot" id="kindSlotLeisure"></div></div></section>
+<section class="kind-panel" id="kindPanel" aria-labelledby="kindPanelTitle"><div class="section-head" style="margin:0 0 8px"><h3 id="kindPanelTitle">Learning and leisure</h3><span>One of each</span></div><div class="kind-slots"><div class="kind-slot" id="kindSlotLearning"></div><div class="kind-slot" id="kindSlotLeisure"></div></div></section>
 <section class="hero"><h2>A quiet place to discover, learn, and grow.</h2></section>
 <section class="stats">
 <div class="stat"><small>Books owned</small><strong id="total">0</strong><a class="stat-view-link" id="statLinkOwned" href="#" onclick="viewStatBooks('owned');return false;">click to view</a></div><div class="stat"><small>Currently reading</small><strong id="readingCount">0</strong><a class="stat-view-link" id="statLinkReading" href="#" onclick="viewStatBooks('reading');return false;">click to view</a></div><div class="stat"><small>Books completed</small><strong id="completed">0</strong><a class="stat-view-link" id="statLinkCompleted" href="#" onclick="viewStatBooks('completed');return false;">click to view</a></div>
@@ -1956,6 +1990,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 <section id="settingsView" class="app-view" hidden>
   <div class="section-head head-bar"><h3>Reading preferences</h3><span>Personalize your routine</span></div>
   <div class="settings-card"><div class="goal"><h4>Daily page goal</h4><p>Set a realistic target. Your weekly target is seven times this number.</p><label for="settingsGoalInput">Pages per day</label><br><input id="settingsGoalInput" type="number" min="1" max="200" value="5"> <button class="mini" type="button" onclick="saveGoalFromSettings()">Save goal</button> <span style="font:11px Arial;color:var(--muted)"> pages</span></div></div>
+  <div class="settings-card prefs-card"><div class="goal"><h4>Make it yours</h4><p>Fit the app to how you read. Turning a feature off never deletes anything — turn it back on and it is just as you left it.</p><div class="pref-row"><div class="pref-text"><span class="pref-name">Learning and leisure</span><span class="pref-note">Tag books as Learning or Leisure, and see one of each on Home.</span></div><label class="pref-switch"><input type="checkbox" id="prefLearningLeisure" checked onchange="setLearningLeisurePref(this.checked)"><span class="pref-switch-track" aria-hidden="true"></span><span class="pref-switch-state" id="prefLearningLeisureState">On</span></label></div><div class="pref-block"><span class="pref-name">How you use the app</span><label class="pref-option is-disabled"><input type="radio" name="useMode" value="reading" disabled><span>Use for reading and tracking</span><span class="coming-soon">Coming soon</span></label><label class="pref-option"><input type="radio" name="useMode" value="tracking" checked><span>Use for tracking</span></label><p class="pref-note">Reading books inside the app is not available yet, so tracking is the choice for now.</p></div><div class="pref-row is-disabled"><div class="pref-text"><span class="pref-name">OneNote</span><span class="pref-note">Keep your book notes with OneNote, in one place.</span></div><span class="coming-soon">Coming soon</span></div></div></div>
   <section class="notes"><div class="section-head"><h3>What I'm learning</h3><span>Keep the insight, not just the page count</span></div><textarea id="generalNotes" placeholder="A thought, lesson, or action to remember..."></textarea></section>
 </section>
 </main>
@@ -1964,7 +1999,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 <div class="modal" id="categoryModal" role="dialog" aria-modal="true" aria-labelledby="categoryManagerTitle"><div class="dialog"><button class="close" onclick="closeCategoryManager()" aria-label="Close category manager">×</button><h3 id="categoryManagerTitle">Manage categories</h3><p class="category-manager-note">Add your own categories, rename them, or delete ones you no longer use. At least one category always stays on your shelf.</p><div class="category-add-row"><label class="field"><span>NEW CATEGORY NAME</span><input id="newCategoryName" type="text" maxlength="60" placeholder="e.g. Memoirs"></label><button type="button" class="primary" onclick="addCategoryFromManager()">Add category</button></div><div class="category-manager-list" id="categoryManagerList"></div><div class="dialog-actions"><button type="button" class="secondary" onclick="closeCategoryManager()">Done</button></div></div></div>
 <div class="modal" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle"><div class="dialog"><h3 id="confirmTitle" tabindex="-1">Are you sure?</h3><p id="confirmMessage" style="font:14px/1.5 Arial;color:var(--muted);margin:0 0 6px"></p><div id="confirmChoices" class="confirm-choices" hidden></div><input id="confirmInput" class="confirm-input" type="text" hidden><div id="confirmFields" class="confirm-fields" hidden></div><div class="dialog-actions"><button type="button" class="secondary" id="confirmCancel">Cancel</button><button type="button" class="primary" id="confirmOk">Confirm</button></div></div></div>
 <div class="undo-toast" id="undoToast" hidden><span id="undoToastText"></span><button type="button" onclick="undoRemoveBook()">Undo</button></div>
-<div class="modal" id="modal"><div class="dialog"><button class="close" onclick="closeModal()">×</button><h3 id="modalTitle">Add a book</h3><form id="bookForm" onsubmit="saveBook(event)"><input type="hidden" id="bookId"><label class="field"><span>BOOK TITLE</span><input id="title" required placeholder="e.g. The Culture Map"></label><label class="field"><span>AUTHOR</span><input id="author" placeholder="Author's name"></label><div class="field"><span>BOOK COVER</span><div class="cover-tools"><button type="button" class="secondary" onclick="lookupBookCovers()">Find cover automatically</button><span id="coverLookupStatus" class="cover-status">Search by title and author, then choose the matching edition.</span></div><div id="coverResults" class="cover-results"></div><label class="field"><span>OR PASTE A COVER IMAGE URL</span><input id="coverUrl" type="url" placeholder="https://..."><div id="coverPreview" class="cover-preview"></div></label></div><div class="field"><span>CATEGORIES (SELECT ALL THAT APPLY)</span><div class="category-options" id="categoryOptions"></div></div><label class="field"><span>TOTAL PAGES (optional)</span><input id="totalPages" type="number" min="1" placeholder="e.g. 280"></label><label class="field"><span>STATUS</span><select id="status"><option value="want">Not started</option><option value="reading">Currently reading</option><option value="completed">Completed</option></select></label><label class="field"><span>READING KIND</span><select id="bookKindSelect"><option value="">Not tagged</option><option value="learning">Learning</option><option value="leisure">Leisure</option></select></label><label class="field"><span>OWNED OR BORROWED</span><select id="bookSourceSelect" onchange="toggleSourceDueField()"><option value="owned">Owned</option><option value="borrowed">Borrowed</option></select></label><label class="field" id="sourceDueRow" hidden><span>DUE DATE (BORROWED BOOKS)</span><input id="sourceDueDate" type="date"></label><label class="field"><span>YOUR RATING</span><select id="rating"><option value="">Not rated</option><option value="1">★☆☆☆☆ — 1 star</option><option value="2">★★☆☆☆ — 2 stars</option><option value="3">★★★☆☆ — 3 stars</option><option value="4">★★★★☆ — 4 stars</option><option value="5">★★★★★ — 5 stars</option></select></label><label class="field"><span>CURRENT PAGE</span><input id="currentPage" type="number" min="0" value="0"></label><label class="field"><span>STARTED (optional)</span><input id="startedAt" type="date"></label><label class="field"><span>FINISHED (optional)</span><input id="finishedAt" type="date"></label><div class="field" id="focusRow" hidden><span>CURRENT FOCUS</span><p class="focus-note" id="focusStateText"></p><button type="button" class="secondary" id="focusToggleButton" onclick="toggleFocusFromForm()">Set as focus</button></div><div class="dialog-actions"><button type="button" class="remove-book" id="removeBookButton" onclick="removeBookFromForm()" hidden>Remove book</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button><button class="primary" id="saveBookButton" type="submit">Save book</button></div></form></div></div>
+<div class="modal" id="modal"><div class="dialog"><button class="close" onclick="closeModal()">×</button><h3 id="modalTitle">Add a book</h3><form id="bookForm" onsubmit="saveBook(event)"><input type="hidden" id="bookId"><label class="field"><span>BOOK TITLE</span><input id="title" required placeholder="e.g. The Culture Map"></label><label class="field"><span>AUTHOR</span><input id="author" placeholder="Author's name"></label><div class="field"><span>BOOK COVER</span><div class="cover-tools"><button type="button" class="secondary" onclick="lookupBookCovers()">Find cover automatically</button><span id="coverLookupStatus" class="cover-status">Search by title and author, then choose the matching edition.</span></div><div id="coverResults" class="cover-results"></div><label class="field"><span>OR PASTE A COVER IMAGE URL</span><input id="coverUrl" type="url" placeholder="https://..."><div id="coverPreview" class="cover-preview"></div></label></div><div class="field"><span>CATEGORIES (SELECT ALL THAT APPLY)</span><div class="category-options" id="categoryOptions"></div></div><label class="field"><span>TOTAL PAGES (optional)</span><input id="totalPages" type="number" min="1" placeholder="e.g. 280"></label><label class="field"><span>STATUS</span><select id="status"><option value="want">Not started</option><option value="reading">Currently reading</option><option value="completed">Completed</option></select></label><label class="field" id="bookKindRow"><span>READING KIND</span><select id="bookKindSelect"><option value="">Not tagged</option><option value="learning">Learning</option><option value="leisure">Leisure</option></select></label><label class="field"><span>OWNED OR BORROWED</span><select id="bookSourceSelect" onchange="toggleSourceDueField()"><option value="owned">Owned</option><option value="borrowed">Borrowed</option></select></label><label class="field" id="sourceDueRow" hidden><span>DUE DATE (BORROWED BOOKS)</span><input id="sourceDueDate" type="date"></label><label class="field"><span>YOUR RATING</span><select id="rating"><option value="">Not rated</option><option value="1">★☆☆☆☆ — 1 star</option><option value="2">★★☆☆☆ — 2 stars</option><option value="3">★★★☆☆ — 3 stars</option><option value="4">★★★★☆ — 4 stars</option><option value="5">★★★★★ — 5 stars</option></select></label><label class="field"><span>CURRENT PAGE</span><input id="currentPage" type="number" min="0" value="0"></label><label class="field"><span>STARTED (optional)</span><input id="startedAt" type="date"></label><label class="field"><span>FINISHED (optional)</span><input id="finishedAt" type="date"></label><div class="field" id="focusRow" hidden><span>CURRENT FOCUS</span><p class="focus-note" id="focusStateText"></p><button type="button" class="secondary" id="focusToggleButton" onclick="toggleFocusFromForm()">Set as focus</button></div><div class="dialog-actions"><button type="button" class="remove-book" id="removeBookButton" onclick="removeBookFromForm()" hidden>Remove book</button><button type="button" class="secondary" onclick="closeModal()">Cancel</button><button class="primary" id="saveBookButton" type="submit">Save book</button></div></form></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 function setHeaderMenuOpen(open,returnFocus){
@@ -2099,7 +2134,7 @@ const LEGACY_CATEGORY_MAP={
 // tags started out device-local (their own local keys, kept
 // below as the offline cache). They now also live in the
 // reading_settings.app_state jsonb column as one bundle -
-// {focusBookId, categories, bookKinds, bookSources, bookArchived} - so they follow him
+// {focusBookId, categories, bookKinds, bookSources, bookArchived, prefs} - so they follow him
 // across devices. On every cloud load the bundle is merged
 // with this device's copy WITHOUT losing data: categories are
 // unioned (book categories too, per the build 1 adoption
@@ -2113,9 +2148,9 @@ const LEGACY_CATEGORY_MAP={
 // notes, just as his goal / notes saves send only their own
 // columns and can never erase this bundle.
 let appStateSyncReady=false,appStateSaveTimer=null,appStateSaveInFlight=false,appStateSavePending=false;
-function currentAppStateBundle(){return {focusBookId:focusBookId||'',categories:categoryList.slice(),bookKinds:Object.assign({},bookKinds),bookSources:sanitizeBookSources(bookSources),bookArchived:sanitizeBookArchived(bookArchived)}}
+function currentAppStateBundle(){return {focusBookId:focusBookId||'',categories:categoryList.slice(),bookKinds:Object.assign({},bookKinds),bookSources:sanitizeBookSources(bookSources),bookArchived:sanitizeBookArchived(bookArchived),prefs:sanitizePrefs(userPrefs)}}
 function sanitizeAppState(raw){
- const out={focusBookId:'',categories:[],bookKinds:{},bookSources:{},bookArchived:{}};
+ const out={focusBookId:'',categories:[],bookKinds:{},bookSources:{},bookArchived:{},prefs:null};
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
  if(typeof raw.focusBookId==='string')out.focusBookId=raw.focusBookId;
  if(Array.isArray(raw.categories)){
@@ -2127,6 +2162,7 @@ function sanitizeAppState(raw){
  }
  out.bookSources=sanitizeBookSources(raw.bookSources);
  out.bookArchived=sanitizeBookArchived(raw.bookArchived);
+ if(raw.prefs&&typeof raw.prefs==='object'&&!Array.isArray(raw.prefs)&&typeof raw.prefs.learningLeisure==='boolean')out.prefs={learningLeisure:raw.prefs.learningLeisure};
  return out;
 }
 async function saveAppStateToCloud(){
@@ -2175,6 +2211,12 @@ async function mergeAppStateFromCloud(rawCloud){
   // conflict - the same rule again (batch 4).
   bookArchived=Object.assign({},cloud.bookArchived,bookArchived);
   saveBookArchived();
+  // Personalization prefs (item 9): a switch flip saves to
+  // the cloud at once, so an explicit cloud prefs member is
+  // the latest word and wins here; no cloud prefs member =
+  // keep this device's value untouched.
+  if(cloud.prefs){userPrefs=sanitizePrefs(cloud.prefs);try{localStorage.setItem(PREFS_KEY,JSON.stringify(userPrefs));}catch(e){}}
+  syncPrefsUI();
   // Focus book: the cloud value when one is set, else local.
   if(cloud.focusBookId)focusBookId=cloud.focusBookId;
   try{localStorage.setItem('readingShelfFocusBookV1',focusBookId||'');}catch(e){}
@@ -2250,6 +2292,44 @@ function saveBookKinds(){try{localStorage.setItem(BOOK_KINDS_KEY,JSON.stringify(
 function bookKind(b){return b?bookKinds[String(b.id)]||'':''}
 function bookKindLabel(b){const k=bookKind(b);return k==='learning'?'Learning':k==='leisure'?'Leisure':''}
 function setBookKind(id,kind){const key=String(id);if(kind==='learning'||kind==='leisure')bookKinds[key]=kind;else delete bookKinds[key];saveBookKinds()}
+// --- Personalization prefs (Ronnie, Dec 2, item 9):
+// Settings lets each user fit the app to themselves. The
+// first switch turns the Learning and leisure feature off
+// or on: off hides its Home panel, the Reading kind choice
+// in the add / edit form and the tag on the details page -
+// but the tags themselves stay in bookKinds untouched, so
+// turning it back on restores everything exactly. The
+// switch state is a per-user preference: its own local key
+// (the offline cache) plus the "prefs" member of the
+// synced app_state bundle, so it follows his sign-in
+// across devices. No stored pref = the feature is ON,
+// which is today's behaviour. The Settings card's other
+// two entries (reading-and-tracking, OneNote) are display
+// only and need no storage.
+const PREFS_KEY='readingShelfPrefsV1';
+function sanitizePrefs(raw){
+ const out={learningLeisure:true};
+ if(raw&&typeof raw==='object'&&!Array.isArray(raw)&&typeof raw.learningLeisure==='boolean')out.learningLeisure=raw.learningLeisure;
+ return out;
+}
+let userPrefs=(()=>{try{return sanitizePrefs(JSON.parse(localStorage.getItem(PREFS_KEY)));}catch(e){return{learningLeisure:true};}})();
+function saveUserPrefs(){try{localStorage.setItem(PREFS_KEY,JSON.stringify(userPrefs));}catch(e){}queueAppStateSave();}
+function learningLeisureOn(){return userPrefs.learningLeisure!==false;}
+function setLearningLeisurePref(on){
+ userPrefs.learningLeisure=!!on;
+ saveUserPrefs();
+ syncPrefsUI();
+ render();
+ message(userPrefs.learningLeisure?'Learning and leisure is on.':'Learning and leisure is off. Your tags are kept — turn it back on any time.');
+}
+function syncPrefsUI(){
+ const box=$('prefLearningLeisure');
+ if(box)box.checked=learningLeisureOn();
+ const state=$('prefLearningLeisureState');
+ if(state)state.textContent=learningLeisureOn()?'On':'Off';
+ const row=$('bookKindRow');
+ if(row)row.hidden=!learningLeisureOn();
+}
 // --- Quick preset button (Ronnie, Dec 2): the old +5 / +10
 // pair in every quick-progress row is now one preset button.
 // A tap adds the preset amount through quickAddProgress - the
@@ -3199,7 +3279,7 @@ async function saveGoal(){
 }
 async function saveGoalFromSettings(){ $('goalInput').value=$('settingsGoalInput').value; await saveGoal(); }
 // --- Views and Insights: view switching, calendar, streaks, analytics ---
-function setView(view,button){activeView=view;document.querySelectorAll('.app-view').forEach(el=>el.hidden=true);const target=$(view+'View');if(target)target.hidden=false;document.querySelectorAll('.nav-item').forEach(el=>{const isActive=el.dataset.view===view;el.classList.toggle('active',isActive);if(isActive)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});syncNavMore(view);if(view==='home'){render();renderReadingPlans()}else if(view==='library')render();else if(view==='insights')renderInsights();else if(view==='knowledge'){renderKnowledge();renderKnowledgeSearch()}else if(view==='plans')renderReadingPlans();window.scrollTo({top:0,behavior:scrollBehavior()});const heading=target?target.querySelector('h2,h3'):null;if(heading){if(!heading.hasAttribute('tabindex'))heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}}
+function setView(view,button){activeView=view;document.querySelectorAll('.app-view').forEach(el=>el.hidden=true);const target=$(view+'View');if(target)target.hidden=false;document.querySelectorAll('.nav-item').forEach(el=>{const isActive=el.dataset.view===view;el.classList.toggle('active',isActive);if(isActive)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});syncNavMore(view);if(view==='home'){render();renderReadingPlans()}else if(view==='library')render();else if(view==='insights')renderInsights();else if(view==='knowledge'){renderKnowledge();renderKnowledgeSearch()}else if(view==='plans')renderReadingPlans();else if(view==='settings')syncPrefsUI();window.scrollTo({top:0,behavior:scrollBehavior()});const heading=target?target.querySelector('h2,h3'):null;if(heading){if(!heading.hasAttribute('tabindex'))heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}}
 function setNavMoreOpen(open,returnFocus){const panel=$('navMorePanel'),btn=$('navMoreButton');if(!panel||!btn)return;panel.classList.toggle('open',open);panel.hidden=!open;btn.setAttribute('aria-expanded',open?'true':'false');if(!open&&returnFocus)btn.focus();}
 function toggleNavMore(){const panel=$('navMorePanel');setNavMoreOpen(!(panel&&panel.classList.contains('open')),false);}
 function syncNavMore(view){const btn=$('navMoreButton');if(btn)btn.classList.toggle('active',view==='insights'||view==='knowledge'||view==='settings');setNavMoreOpen(false,false);}
@@ -3749,7 +3829,7 @@ function renderBookDetails(){
  const detailsQuotes=knowledgeQuotes.filter(q=>String(q.bookId)===String(b.id)).sort((a,c)=>String(c.createdAt||'').localeCompare(String(a.createdAt||'')));
  const previewQuotes=detailsQuotes.slice(0,3).map(q=>`<blockquote class="knowledge-preview-quote">“${esc(q.quoteText)}”${q.pageReference?' · p. '+esc(q.pageReference):''}</blockquote>`).join('')+(detailsQuotes.length>3?`<p class="knowledge-preview-more">And ${detailsQuotes.length-3} more saved quote${detailsQuotes.length-3===1?'':'s'} — open Knowledge to see them all.</p>`:'');
  const knowledgePreview=hasKnowledge?`<div class="knowledge-preview">${previewSections}${previewQuotes}</div>`:'<p>No notes or quotes saved for this book yet.</p>';
- wrap.innerHTML=`<div class="book-details-panel"><div class="book-details-main">${coverHTML(b)}<div class="book-details-info"><h3 id="bookDetailsTitle" tabindex="-1">${esc(b.title)}</h3><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}${bookKindLabel(b)?' · '+bookKindLabel(b):''}</p><p>Status: ${esc(statusLabel(b.status))}</p>${borrowedLineHTML(b)}${ratingStaticHTML(b.rating)}${progress}${dates}${quickBox}<div class="book-actions">${action}<button class="mini" onclick="editBook('${b.id}')">Edit</button></div></div></div><div class="book-details-section"><h4>Reading sessions</h4>${sessionRows}${sessionsPager}${pastLogForm}</div><div class="book-details-section"><h4>Reading plan</h4><p>${plansLine}</p></div><div class="book-details-section"><h4>Knowledge</h4>${knowledgePreview}<div class="book-actions"><button class="mini" onclick="openBookInKnowledge('${b.id}')">Open in Knowledge</button></div><h4 style="margin-top:16px">Add a quote</h4><div class="quote-form"><textarea id="detailsQuoteText" placeholder="Write or paste the quotation…" aria-label="Quotation"></textarea><input id="detailsQuotePage" type="text" placeholder="Page / location" aria-label="Page reference"><input id="detailsQuoteNote" type="text" placeholder="Your note about this quote" aria-label="Personal note" style="grid-column:1/-1"></div><button class="primary" type="button" onclick="addDetailsQuote()">Save quote</button></div></div>`;
+ wrap.innerHTML=`<div class="book-details-panel"><div class="book-details-main">${coverHTML(b)}<div class="book-details-info"><h3 id="bookDetailsTitle" tabindex="-1">${esc(b.title)}</h3><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}${learningLeisureOn()&&bookKindLabel(b)?' · '+bookKindLabel(b):''}</p><p>Status: ${esc(statusLabel(b.status))}</p>${borrowedLineHTML(b)}${ratingStaticHTML(b.rating)}${progress}${dates}${quickBox}<div class="book-actions">${action}<button class="mini" onclick="editBook('${b.id}')">Edit</button></div></div></div><div class="book-details-section"><h4>Reading sessions</h4>${sessionRows}${sessionsPager}${pastLogForm}</div><div class="book-details-section"><h4>Reading plan</h4><p>${plansLine}</p></div><div class="book-details-section"><h4>Knowledge</h4>${knowledgePreview}<div class="book-actions"><button class="mini" onclick="openBookInKnowledge('${b.id}')">Open in Knowledge</button></div><h4 style="margin-top:16px">Add a quote</h4><div class="quote-form"><textarea id="detailsQuoteText" placeholder="Write or paste the quotation…" aria-label="Quotation"></textarea><input id="detailsQuotePage" type="text" placeholder="Page / location" aria-label="Page reference"><input id="detailsQuoteNote" type="text" placeholder="Your note about this quote" aria-label="Personal note" style="grid-column:1/-1"></div><button class="primary" type="button" onclick="addDetailsQuote()">Save quote</button></div></div>`;
 }
 function renderGoalProgress(){
  const el=$('goalProgress');if(!el)return;
@@ -3805,7 +3885,10 @@ function kindSlotHTML(kind){
  return `${viewLibraryLinkHTML(b)}<div class="kind-slot-head">${head}</div><div class="kind-slot-body">${coverHTML(b)}<div class="reading-info"><h4>${esc(b.title)}</h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p><div class="progress"><div style="width:${pct(b)}%"></div></div><div class="progress-meta"><span>Page ${b.currentPage||0}${b.totalPages?' of '+b.totalPages:''}</span><span>${b.totalPages?pct(b)+'%':'Page count not set'}</span></div>${actions}</div></div>`;
 }
 function renderKindPanel(){
+ const panel=$('kindPanel');
+ if(panel)panel.hidden=!learningLeisureOn();
  const learning=$('kindSlotLearning'),leisure=$('kindSlotLeisure');
+ if(!learningLeisureOn()){if(learning)learning.innerHTML='';if(leisure)leisure.innerHTML='';return;}
  if(learning)learning.innerHTML=kindSlotHTML('learning');
  if(leisure)leisure.innerHTML=kindSlotHTML('leisure');
 }
@@ -3919,9 +4002,9 @@ function viewStatBooks(which){
  librarySearch='';libraryBooksPage=1;
  setView('library');
 }
-function openAdd(){if(!currentUser){const warning=$('addBookLoginWarning');if(warning)warning.hidden=false;return;}const warning=$('addBookLoginWarning');if(warning)warning.hidden=true;$('bookForm').reset();$('bookKindSelect').value='';$('bookSourceSelect').value='owned';$('sourceDueDate').value='';toggleSourceDueField();$('removeBookButton').hidden=true;$('bookId').value='';$('currentPage').value=0;$('startedAt').value='';$('finishedAt').value='';$('coverUrl').value='';$('coverPreview').innerHTML='';$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';renderCategoryOptions(['Other']);$('modalTitle').textContent='Add a book';var focusRowEl=$('focusRow');if(focusRowEl)focusRowEl.hidden=true;$('modal').classList.add('show');$('addBookHeaderButton').classList.add('is-modal-open');startBookDialogTrap()}
+function openAdd(){syncPrefsUI();if(!currentUser){const warning=$('addBookLoginWarning');if(warning)warning.hidden=false;return;}const warning=$('addBookLoginWarning');if(warning)warning.hidden=true;$('bookForm').reset();$('bookKindSelect').value='';$('bookSourceSelect').value='owned';$('sourceDueDate').value='';toggleSourceDueField();$('removeBookButton').hidden=true;$('bookId').value='';$('currentPage').value=0;$('startedAt').value='';$('finishedAt').value='';$('coverUrl').value='';$('coverPreview').innerHTML='';$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';renderCategoryOptions(['Other']);$('modalTitle').textContent='Add a book';var focusRowEl=$('focusRow');if(focusRowEl)focusRowEl.hidden=true;$('modal').classList.add('show');$('addBookHeaderButton').classList.add('is-modal-open');startBookDialogTrap()}
 function closeModal(){$('modal').classList.remove('show');$('addBookHeaderButton').classList.remove('is-modal-open');if(bookDialogTrap){releaseDialogFocus(bookDialogTrap);bookDialogTrap=null;}}
-function editBook(id){let b=books.find(x=>x.id===id);if(!b)return;$('bookId').value=b.id;$('title').value=b.title;$('author').value=b.author||'';renderCategoryOptions(b.categories??b.category);$('totalPages').value=b.totalPages||'';$('status').value=b.status;$('bookKindSelect').value=bookKind(b);const existingSource=bookSource(b);$('bookSourceSelect').value=existingSource?'borrowed':'owned';$('sourceDueDate').value=existingSource&&existingSource.dueDate?existingSource.dueDate:'';toggleSourceDueField();$('rating').value=b.rating||'';$('currentPage').value=b.currentPage||0;$('startedAt').value=b.startedAt?String(b.startedAt).slice(0,10):'';$('finishedAt').value=b.completedAt?String(b.completedAt).slice(0,10):'';$('coverUrl').value=b.coverUrl||'';updateCoverPreview();$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';$('modalTitle').textContent='Update book';$('removeBookButton').hidden=false;updateFocusFormRow();$('modal').classList.add('show');startBookDialogTrap()}
+function editBook(id){syncPrefsUI();let b=books.find(x=>x.id===id);if(!b)return;$('bookId').value=b.id;$('title').value=b.title;$('author').value=b.author||'';renderCategoryOptions(b.categories??b.category);$('totalPages').value=b.totalPages||'';$('status').value=b.status;$('bookKindSelect').value=bookKind(b);const existingSource=bookSource(b);$('bookSourceSelect').value=existingSource?'borrowed':'owned';$('sourceDueDate').value=existingSource&&existingSource.dueDate?existingSource.dueDate:'';toggleSourceDueField();$('rating').value=b.rating||'';$('currentPage').value=b.currentPage||0;$('startedAt').value=b.startedAt?String(b.startedAt).slice(0,10):'';$('finishedAt').value=b.completedAt?String(b.completedAt).slice(0,10):'';$('coverUrl').value=b.coverUrl||'';updateCoverPreview();$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';$('modalTitle').textContent='Update book';$('removeBookButton').hidden=false;updateFocusFormRow();$('modal').classList.add('show');startBookDialogTrap()}
 // --- Quick-save undo (Ronnie, Dec 2): each book remembers
 // its most recent page change saved through the quick
 // controls (the Save button, or a preset tap, which saves
@@ -4928,7 +5011,7 @@ async function deleteReadingPlan(){const plan=activeReadingPlan();if(!plan)retur
 
 // --- Init: exported handlers, startup, service worker ---
 // Keep existing inline HTML button handlers working.
-Object.assign(window,{openAdd,closeModal,saveBook,openBookDetails,closeBookDetails,openBookInKnowledge,lookupBookCovers,forgotPassword,setLibrarySearch,viewBookInLibrary,viewStatBooks,undoRemoveBook,saveGoal,saveGoalFromSettings,setView,setInsightsYear,changeCalendarMonth,saveAnnualGoal,editBook,startBook,startCardEdit,saveCardEdit,cancelCardEdit,setFocusBook,toggleFocusFromForm,removeBook,removeBookFromForm,archiveBook,unarchiveBook,deleteBook,selectStatusFilter,selectAllStatuses,exportExcel,quickSaveProgress,quickAddProgress,quickStepProgress,undoQuickSave,logPastReadingSession,editReadingSession,deleteReadingSession,renderKnowledge,selectKnowledgeBook,renderKnowledgeSearch,openKnowledgeMatch,viewSelectedBookDetails,saveBookKnowledge,addKnowledgeQuote,editKnowledgeQuote,addDetailsQuote,deleteKnowledgeQuote,createPlanFromUnread,createEmptyReadingPlan,selectReadingPlan,addBooksToPlan,renderPlanSetupPanel,setPlanSetupSelection,submitPlanSetup,planSetupContinue,planSetupBack,selectPlanFromCascade,renderPlanCascadeMenus,closeReadingPlanMenus,setDefaultReadingPlan,saveReadingPlanSettings,configurePlanBook,advancePlanChapters,movePlanBook,makePlanBookCurrent,removePlanBook,markPlanCompleted,deleteReadingPlan,renderReadingPlans,selectPlanDay,changePlanCalendarMonth,completePlanAssignment,unablePlanAssignment});
+Object.assign(window,{openAdd,closeModal,saveBook,openBookDetails,closeBookDetails,openBookInKnowledge,lookupBookCovers,forgotPassword,setLibrarySearch,viewBookInLibrary,viewStatBooks,undoRemoveBook,saveGoal,saveGoalFromSettings,setLearningLeisurePref,setView,setInsightsYear,changeCalendarMonth,saveAnnualGoal,editBook,startBook,startCardEdit,saveCardEdit,cancelCardEdit,setFocusBook,toggleFocusFromForm,removeBook,removeBookFromForm,archiveBook,unarchiveBook,deleteBook,selectStatusFilter,selectAllStatuses,exportExcel,quickSaveProgress,quickAddProgress,quickStepProgress,undoQuickSave,logPastReadingSession,editReadingSession,deleteReadingSession,renderKnowledge,selectKnowledgeBook,renderKnowledgeSearch,openKnowledgeMatch,viewSelectedBookDetails,saveBookKnowledge,addKnowledgeQuote,editKnowledgeQuote,addDetailsQuote,deleteKnowledgeQuote,createPlanFromUnread,createEmptyReadingPlan,selectReadingPlan,addBooksToPlan,renderPlanSetupPanel,setPlanSetupSelection,submitPlanSetup,planSetupContinue,planSetupBack,selectPlanFromCascade,renderPlanCascadeMenus,closeReadingPlanMenus,setDefaultReadingPlan,saveReadingPlanSettings,configurePlanBook,advancePlanChapters,movePlanBook,makePlanBookCurrent,removePlanBook,markPlanCompleted,deleteReadingPlan,renderReadingPlans,selectPlanDay,changePlanCalendarMonth,completePlanAssignment,unablePlanAssignment});
 async function init(){
  // Show the locally saved shelf immediately, before waiting on the session,
  // so the page never sits on hardcoded zeros.
