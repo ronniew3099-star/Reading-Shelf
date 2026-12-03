@@ -1686,6 +1686,33 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .reading-card .reading-info h4{padding-right:118px}
 .kind-slot .kind-slot-head{padding-right:118px}
 .stat .stat-view-link{display:inline-block;margin-top:8px;font:12px Arial;color:var(--green);text-decoration:underline}
+/* ===== 25. Batch 2: quick inline changes on book cards
+   (Ronnie, Dec 2, parked item 6) ===== */
+/* The My Library cards gain quick changes that never open
+   the modal (the modal stays fully available; these are
+   added options): the card's stars are the tappable
+   ratingHTML control (setBookRating / clearBookRating), a
+   small pencil beside the author line edits the title and
+   author in place, a book with no total pages offers "Add
+   page count" in place, a borrowed book's due date carries
+   its own pencil, and Delete sits in the card actions,
+   running the same removeBook flow as the modal. One card
+   edits at a time (cardEdit in the script); each editor is
+   a small stacked form on the card with Save and Cancel.
+   The guardrail: the pages editor sets TOTAL pages only -
+   the current page is never editable here. */
+.book .card-pencil{border:0;background:transparent;color:var(--muted);padding:1px 4px;margin-left:2px;font-size:11px;line-height:1;border-radius:4px;vertical-align:1px}
+.book .card-pencil:hover{background:var(--green2);color:var(--green)}
+.book .card-pencil:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.book .card-add-pages{border:0;background:transparent;color:var(--green);text-decoration:underline;padding:0;margin-left:4px;font:11px Arial}
+.book .card-add-pages:hover{color:#1E3629}
+.book .card-add-pages:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.card-inline-edit{display:grid;gap:6px;margin:2px 0 9px}
+.card-inline-edit input{width:100%;min-width:0;border:1px solid var(--green);border-radius:6px;background:#fff;padding:6px 8px;font:13px Arial;color:var(--ink);outline:none}
+.card-inline-edit input:focus{box-shadow:0 0 0 2px rgba(41,75,59,.18)}
+.card-inline-edit .card-edit-actions{display:flex;gap:6px}
+.card-inline-edit .card-save{background:var(--green);color:#fff}
+.card-inline-edit .card-save:hover{background:#1E3629}
 </style>
 </head>
 <body>
@@ -3183,6 +3210,88 @@ function pct(b){return b.totalPages?Math.min(100,Math.round((b.currentPage/b.tot
 function ratingHTML(rating,bookId){const n=Number(rating)||0;return `<div class="rating-display" aria-label="${n?`${n} out of 5 stars`:'Not rated'}"><span class="rating-stars" role="group" aria-label="Set rating">${[1,2,3,4,5].map(star=>`<button type="button" class="rating-star-button ${star<=n?'is-filled':'is-empty'}" onclick="setBookRating('${bookId}',${star})" aria-label="Rate ${star} out of 5 stars" title="Rate ${star} out of 5 stars">${star<=n?'★':'☆'}</button>`).join('')}</span><span>${n?`${n}/5`:'Not rated'}</span>${n?`<button type="button" class="rating-clear-button" onclick="clearBookRating('${bookId}')" aria-label="Clear rating" title="Clear rating">×</button>`:''}</div>`}
 async function setBookRating(bookId,rating){const book=books.find(item=>String(item.id)===String(bookId));if(!book)return;const next=Number(book.rating)===Number(rating)?null:Number(rating);book.rating=next;await persist();message(next?`Rated "${book.title}" ${next} out of 5 stars.`:`Cleared the rating for "${book.title}".`)}
 async function clearBookRating(bookId){const book=books.find(item=>String(item.id)===String(bookId));if(!book)return;book.rating=null;await persist();message(`Cleared the rating for "${book.title}".`)}
+// --- Quick inline changes on book cards (batch 2,
+// parked item 6, Ronnie, Dec 2): the My Library cards can
+// be rated, renamed, given a page count, have a borrowed
+// due date changed, and be deleted, all without opening
+// the modal - the modal stays fully available; these are
+// added options for speed. cardEdit holds the one card
+// whose inline editor is open ({id, kind} with kind
+// 'names' | 'pages' | 'due'); opening another card's
+// editor cancels the open one without saving, the same
+// one-at-a-time rule as the category rename. Refusals
+// (empty title, a page count below the current page, a
+// missing due date) use the in-app notices and leave the
+// editor open. Saves go through the normal paths: title,
+// author, rating and total pages mutate the book and call
+// persist() (local save + cloud sync, exactly like the
+// modal); the due date goes through setBookSource (local
+// bookSources + the synced app_state bundle). GUARDRAIL:
+// the pages editor sets TOTAL pages only - it never
+// touches currentPage, which changes only through the
+// reading controls.
+let cardEdit={id:'',kind:''};
+let cardEditWired=false;
+function wireCardEditors(){
+ if(cardEditWired)return;cardEditWired=true;
+ $('books').addEventListener('keydown',e=>{
+  const input=e.target&&e.target.closest?e.target.closest('[data-card-field]'):null;
+  if(!input)return;
+  const id=input.getAttribute('data-card-book');
+  if(e.key==='Enter'){e.preventDefault();saveCardEdit(id);}
+  else if(e.key==='Escape'){e.preventDefault();cancelCardEdit();}
+ });
+}
+function cardEditInput(field,id){return document.querySelector('[data-card-field="'+field+'"][data-card-book="'+CSS.escape(String(id))+'"]')}
+function startCardEdit(id,kind){
+ wireCardEditors();
+ cardEdit={id:String(id),kind};
+ render();
+ const first=document.querySelector('[data-card-field][data-card-book="'+CSS.escape(String(id))+'"]');
+ if(first){first.focus();if(first.type==='text')first.select();}
+}
+function cancelCardEdit(){
+ if(!cardEdit.id)return;
+ cardEdit={id:'',kind:''};
+ render();
+}
+async function saveCardEdit(id){
+ const book=books.find(b=>String(b.id)===String(id));
+ if(!book){cardEdit={id:'',kind:''};render();return;}
+ if(cardEdit.kind==='names'){
+  const titleInput=cardEditInput('title',id),authorInput=cardEditInput('author',id);
+  const title=String(titleInput?titleInput.value:'').trim().replace(/\s+/g,' ');
+  const author=String(authorInput?authorInput.value:'').trim().replace(/\s+/g,' ');
+  if(!title){await showNotice('Title needed','A book needs its title. Type the title first.');const again=cardEditInput('title',id);if(again)again.focus();return;}
+  book.title=title;book.author=author;
+  cardEdit={id:'',kind:''};
+  await persist();
+  message('Saved “'+title+'”.');
+ }else if(cardEdit.kind==='pages'){
+  // The inline path only ever SETS a page count that was
+  // missing; changing one that exists stays in the modal.
+  if(book.totalPages){cardEdit={id:'',kind:''};render();message('“'+book.title+'” already has a page count. Use Edit to change it.');return;}
+  const input=cardEditInput('pages',id);
+  const raw=String(input?input.value:'').trim();
+  const total=Number(raw);
+  if(!raw||!Number.isFinite(total)||total<1||Math.floor(total)!==total){await showNotice('Page count needed','Type the book’s total number of pages first.');const again=cardEditInput('pages',id);if(again)again.focus();return;}
+  const current=Math.max(0,Number(book.currentPage)||0);
+  if(total<current){await showNotice('Too few pages','“'+book.title+'” is already at page '+current+', so its total pages cannot be '+total+'.');const again=cardEditInput('pages',id);if(again)again.focus();return;}
+  book.totalPages=total;
+  cardEdit={id:'',kind:''};
+  await persist();
+  message('Page count saved for “'+book.title+'”.');
+ }else if(cardEdit.kind==='due'){
+  if(!isBorrowed(book)){cardEdit={id:'',kind:''};render();return;}
+  const input=cardEditInput('due',id);
+  const value=String(input?input.value:'').trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value)){await showNotice('Due date needed','A borrowed book needs its due date.');const again=cardEditInput('due',id);if(again)again.focus();return;}
+  setBookSource(book.id,'borrowed',value);
+  cardEdit={id:'',kind:''};
+  render();
+  message('Due date updated for “'+book.title+'”.');
+ }
+}
 
 // --- Knowledge: notes, quotes, search ---
 function knowledgeFor(bookId){return bookKnowledge[String(bookId)]||{summary:'',keyConcepts:'',takeaways:'',applications:'',reflectionQuestions:''};}
@@ -3392,8 +3501,25 @@ function ratingStaticHTML(rating){const n=Number(rating)||0;return `<div class="
 function bookCardHTML(b){
  const st=statusKey(b.status);
  const action=st==='reading'?`<button class="mini" onclick="editBook('${b.id}')">Update</button>`:`<button class="mini" onclick="startBook('${b.id}')">${startActionLabel(b)}</button>`;
- const progress=b.totalPages?`<div class="progress"><div style="width:${pct(b)}%"></div></div><p style="margin-top:5px">Page ${b.currentPage||0} of ${b.totalPages} · ${pct(b)}% complete</p>`:`<p style="margin-top:5px">Page ${b.currentPage||0} · total pages not set</p>`;
- return `<article class="book"><button type="button" class="cover-button" onclick="openBookDetails('${b.id}')" aria-label="View details for ${esc(b.title)}">${coverHTML(b)}</button><div class="book-details" style="min-width:0;flex:1"><h4><button type="button" class="book-title-button" data-book-id="${esc(b.id)}" onclick="openBookDetails('${b.id}')" aria-label="View details for ${esc(b.title)}">${esc(b.title)}</button></h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p>${borrowedLineHTML(b)}${ratingStaticHTML(b.rating)}${progress}<div class="book-actions">${action}<button class="mini" onclick="editBook('${b.id}')">Edit</button></div></div></article>`;
+ // Batch 2 (item 6): the card's quick inline editors. When
+ // this card is the one being edited, the matching block
+ // renders as a small form in place instead of its usual
+ // text; every other block renders normally.
+ const editing=cardEdit.id===String(b.id)?cardEdit.kind:'';
+ const editActions=`<div class="card-edit-actions"><button type="button" class="mini card-save" onclick="saveCardEdit('${b.id}')">Save</button><button type="button" class="mini" onclick="cancelCardEdit()">Cancel</button></div>`;
+ const head=editing==='names'
+  ?`<div class="card-inline-edit"><input type="text" data-card-field="title" data-card-book="${esc(b.id)}" value="${esc(b.title)}" maxlength="200" aria-label="Book title"><input type="text" data-card-field="author" data-card-book="${esc(b.id)}" value="${esc(b.author||'')}" maxlength="200" placeholder="Author's name" aria-label="Author">${editActions}</div>`
+  :`<h4><button type="button" class="book-title-button" data-book-id="${esc(b.id)}" onclick="openBookDetails('${b.id}')" aria-label="View details for ${esc(b.title)}">${esc(b.title)}</button></h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}<button type="button" class="card-pencil" onclick="startCardEdit('${b.id}','names')" aria-label="Edit title and author for ${esc(b.title)}" title="Edit title and author">✎</button></p>`;
+ const dueInfo=bookDueInfo(b);
+ const duePencil=`<button type="button" class="card-pencil" onclick="startCardEdit('${b.id}','due')" aria-label="Change due date for ${esc(b.title)}" title="Change due date">✎</button>`;
+ const borrowed=editing==='due'
+  ?`<div class="card-inline-edit"><input type="date" data-card-field="due" data-card-book="${esc(b.id)}" value="${esc(dueInfo&&dueInfo.dueDate?dueInfo.dueDate:'')}" aria-label="Due date for ${esc(b.title)}">${editActions}</div>`
+  :(isBorrowed(b)?borrowedLineHTML(b).replace(/<\/p>$/,duePencil+'</p>'):'');
+ const progress=b.totalPages?`<div class="progress"><div style="width:${pct(b)}%"></div></div><p style="margin-top:5px">Page ${b.currentPage||0} of ${b.totalPages} · ${pct(b)}% complete</p>`
+  :(editing==='pages'
+   ?`<div class="card-inline-edit"><input type="number" min="1" data-card-field="pages" data-card-book="${esc(b.id)}" placeholder="Total pages" aria-label="Total pages for ${esc(b.title)}">${editActions}</div>`
+   :`<p style="margin-top:5px">Page ${b.currentPage||0} · total pages not set<button type="button" class="card-add-pages" onclick="startCardEdit('${b.id}','pages')">Add page count</button></p>`);
+ return `<article class="book"><button type="button" class="cover-button" onclick="openBookDetails('${b.id}')" aria-label="View details for ${esc(b.title)}">${coverHTML(b)}</button><div class="book-details" style="min-width:0;flex:1">${head}${borrowed}${ratingHTML(b.rating,b.id)}${progress}<div class="book-actions">${action}<button class="mini" onclick="editBook('${b.id}')">Edit</button><button class="mini" onclick="removeBook('${b.id}')">Delete</button></div></div></article>`;
 }
 let detailsBookId='';
 const DETAILS_SESSIONS_PAGE_SIZE=10;
@@ -4404,7 +4530,7 @@ async function deleteReadingPlan(){const plan=activeReadingPlan();if(!plan)retur
 
 // --- Init: exported handlers, startup, service worker ---
 // Keep existing inline HTML button handlers working.
-Object.assign(window,{openAdd,closeModal,saveBook,openBookDetails,closeBookDetails,openBookInKnowledge,lookupBookCovers,forgotPassword,setLibrarySearch,viewBookInLibrary,viewStatBooks,undoRemoveBook,saveGoal,saveGoalFromSettings,setView,setInsightsYear,changeCalendarMonth,saveAnnualGoal,editBook,startBook,setFocusBook,toggleFocusFromForm,removeBook,removeBookFromForm,selectStatusFilter,selectAllStatuses,exportExcel,quickSaveProgress,quickAddProgress,quickStepProgress,undoQuickSave,logPastReadingSession,editReadingSession,renderKnowledge,selectKnowledgeBook,renderKnowledgeSearch,openKnowledgeMatch,viewSelectedBookDetails,saveBookKnowledge,addKnowledgeQuote,editKnowledgeQuote,addDetailsQuote,deleteKnowledgeQuote,createPlanFromUnread,createEmptyReadingPlan,selectReadingPlan,addBooksToPlan,renderPlanSetupPanel,setPlanSetupSelection,submitPlanSetup,planSetupContinue,planSetupBack,selectPlanFromCascade,renderPlanCascadeMenus,closeReadingPlanMenus,setDefaultReadingPlan,saveReadingPlanSettings,configurePlanBook,advancePlanChapters,movePlanBook,makePlanBookCurrent,removePlanBook,markPlanCompleted,deleteReadingPlan,renderReadingPlans,selectPlanDay,changePlanCalendarMonth,completePlanAssignment,unablePlanAssignment});
+Object.assign(window,{openAdd,closeModal,saveBook,openBookDetails,closeBookDetails,openBookInKnowledge,lookupBookCovers,forgotPassword,setLibrarySearch,viewBookInLibrary,viewStatBooks,undoRemoveBook,saveGoal,saveGoalFromSettings,setView,setInsightsYear,changeCalendarMonth,saveAnnualGoal,editBook,startBook,startCardEdit,saveCardEdit,cancelCardEdit,setFocusBook,toggleFocusFromForm,removeBook,removeBookFromForm,selectStatusFilter,selectAllStatuses,exportExcel,quickSaveProgress,quickAddProgress,quickStepProgress,undoQuickSave,logPastReadingSession,editReadingSession,renderKnowledge,selectKnowledgeBook,renderKnowledgeSearch,openKnowledgeMatch,viewSelectedBookDetails,saveBookKnowledge,addKnowledgeQuote,editKnowledgeQuote,addDetailsQuote,deleteKnowledgeQuote,createPlanFromUnread,createEmptyReadingPlan,selectReadingPlan,addBooksToPlan,renderPlanSetupPanel,setPlanSetupSelection,submitPlanSetup,planSetupContinue,planSetupBack,selectPlanFromCascade,renderPlanCascadeMenus,closeReadingPlanMenus,setDefaultReadingPlan,saveReadingPlanSettings,configurePlanBook,advancePlanChapters,movePlanBook,makePlanBookCurrent,removePlanBook,markPlanCompleted,deleteReadingPlan,renderReadingPlans,selectPlanDay,changePlanCalendarMonth,completePlanAssignment,unablePlanAssignment});
 async function init(){
  // Show the locally saved shelf immediately, before waiting on the session,
  // so the page never sits on hardcoded zeros.
