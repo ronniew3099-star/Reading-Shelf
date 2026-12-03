@@ -1656,6 +1656,36 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .quick-progress button.quick-undo{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px;line-height:1;min-height:26px}
 .quick-progress button.quick-undo svg{display:block;flex:0 0 auto}
 .quick-progress button.quick-undo .undo-word{font:600 6.5px Arial;letter-spacing:.02em}
+/* ===== 24. Batch 1: inline category rename, "View in My
+   Library" links, stat box links (Ronnie, Dec 2) ===== */
+/* Three parked suggestions land together. (1) Renaming a
+   category in Manage categories happens on the row itself:
+   Edit turns the name into a field on that same line, with
+   Save and Cancel beside it - no separate rename dialog.
+   The field must be able to shrink (size=1 in the markup,
+   min-width:0 here) or a phone-width dialog overflows
+   sideways. (2) The Home focus card and each Learning /
+   Leisure slot carry a small "View in My Library" TEXT link
+   at the card's top right (not another button, so the cards
+   do not get button-heavy); it opens My Library with the
+   book's title in the search field. The cards become
+   positioned so the link can sit in the corner, and the
+   focus title keeps right padding so a long title never
+   runs under the link. (3) Each Home stat box gains a
+   small "click to view" link under its number (the number
+   itself stays plain), opening My Library with the matching
+   filter already selected. */
+.category-manager-row .category-manager-edit-input{border:1px solid var(--green);border-radius:6px;background:#fff;padding:4px 8px;outline:none;width:100%}
+.category-manager-row .category-manager-edit-input:focus{box-shadow:0 0 0 2px rgba(41,75,59,.18)}
+.category-manager-row .category-save{background:var(--green);color:#fff}
+.category-manager-row .category-save:hover{background:var(--green)}
+.reading-card{position:relative}
+.kind-slot{position:relative}
+.view-library-link{position:absolute;top:12px;right:14px;font:12px Arial;color:var(--green);text-decoration:underline;z-index:2}
+.kind-slot .view-library-link{top:10px;right:12px}
+.reading-card .reading-info h4{padding-right:118px}
+.kind-slot .kind-slot-head{padding-right:118px}
+.stat .stat-view-link{display:inline-block;margin-top:8px;font:12px Arial;color:var(--green);text-decoration:underline}
 </style>
 </head>
 <body>
@@ -1709,7 +1739,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 <section class="kind-panel" aria-labelledby="kindPanelTitle"><div class="section-head" style="margin:0 0 8px"><h3 id="kindPanelTitle">Learning and leisure</h3><span>One of each</span></div><div class="kind-slots"><div class="kind-slot" id="kindSlotLearning"></div><div class="kind-slot" id="kindSlotLeisure"></div></div></section>
 <section class="hero"><h2>A quiet place to discover, learn, and grow.</h2></section>
 <section class="stats">
-<div class="stat"><small>Books owned</small><strong id="total">0</strong></div><div class="stat"><small>Currently reading</small><strong id="readingCount">0</strong></div><div class="stat"><small>Books completed</small><strong id="completed">0</strong></div>
+<div class="stat"><small>Books owned</small><strong id="total">0</strong><a class="stat-view-link" id="statLinkOwned" href="#" onclick="viewStatBooks('owned');return false;">click to view</a></div><div class="stat"><small>Currently reading</small><strong id="readingCount">0</strong><a class="stat-view-link" id="statLinkReading" href="#" onclick="viewStatBooks('reading');return false;">click to view</a></div><div class="stat"><small>Books completed</small><strong id="completed">0</strong><a class="stat-view-link" id="statLinkCompleted" href="#" onclick="viewStatBooks('completed');return false;">click to view</a></div>
 </section>
 <section class="history-panel" aria-labelledby="historyTitle">
   <div class="section-head" style="margin:0 0 8px"><h3 id="historyTitle">Recent sessions</h3><span>Progress increases are recorded here</span></div>
@@ -2327,14 +2357,44 @@ function mergeCategoriesFromBooks(){
  if(changed){saveCategoryList();renderCategoryOptions();}
 }
 function categoryBookCount(name){const key=String(name).toLowerCase();return books.filter(b=>parseCategories(b.categories??b.category).some(c=>c.toLowerCase()===key)).length;}
+// --- Inline category rename (batch 1, item 1, Ronnie,
+// Dec 2): renaming happens on the row itself, not in a
+// separate dialog. editingCategoryName holds the category
+// whose row is currently a field; only one row edits at a
+// time, and opening another row's Edit cancels the open one
+// without saving. The validation is the old rename dialog's:
+// an empty name is refused, a case-insensitive duplicate is
+// refused (both with the in-app notices, editor left open),
+// and the same name is a quiet no-op that just closes the
+// editor. A successful rename goes through
+// applyCategoryRename, the same persistence + sync path the
+// dialog used: category list, tiles, an active filter
+// selection, and every assigned book.
+let editingCategoryName=null;
 function renderCategoryManager(){
  const list=$('categoryManagerList');if(!list)return;
- list.innerHTML=categoryList.map(name=>{const count=categoryBookCount(name);return `<div class="category-manager-row"><span class="category-manager-name">${esc(name)}</span><span class="category-manager-count">${count} ${count===1?'book':'books'}</span><button type="button" class="mini" data-edit-category="${esc(name)}">Edit</button><button type="button" class="mini" data-delete-category="${esc(name)}">Delete</button></div>`;}).join('');
+ list.innerHTML=categoryList.map(name=>{
+  const count=categoryBookCount(name);
+  const countText=count+' '+(count===1?'book':'books');
+  if(editingCategoryName&&name.toLowerCase()===editingCategoryName.toLowerCase()){
+   return `<div class="category-manager-row editing"><input class="category-manager-name category-manager-edit-input" type="text" size="1" maxlength="60" value="${esc(name)}" aria-label="Category name" data-category-edit-input="${esc(name)}"><span class="category-manager-count">${countText}</span><button type="button" class="mini category-save" data-save-category="${esc(name)}">Save</button><button type="button" class="mini" data-cancel-category="1">Cancel</button></div>`;
+  }
+  return `<div class="category-manager-row"><span class="category-manager-name">${esc(name)}</span><span class="category-manager-count">${countText}</span><button type="button" class="mini" data-edit-category="${esc(name)}">Edit</button><button type="button" class="mini" data-delete-category="${esc(name)}">Delete</button></div>`;
+ }).join('');
 }
 let categoryManagerWired=false,categoryDialogTrap=null;
 function wireCategoryManager(){
  if(categoryManagerWired)return;categoryManagerWired=true;
- $('categoryManagerList').addEventListener('click',e=>{const editBtn=e.target.closest('button[data-edit-category]');if(editBtn){renameCategory(editBtn.getAttribute('data-edit-category'));return;}const btn=e.target.closest('button[data-delete-category]');if(btn)deleteCategory(btn.getAttribute('data-delete-category'));});
+ $('categoryManagerList').addEventListener('click',e=>{
+  const saveBtn=e.target.closest('button[data-save-category]');if(saveBtn){saveCategoryEdit(saveBtn.getAttribute('data-save-category'));return;}
+  const cancelBtn=e.target.closest('button[data-cancel-category]');if(cancelBtn){cancelCategoryEdit();return;}
+  const editBtn=e.target.closest('button[data-edit-category]');if(editBtn){startCategoryEdit(editBtn.getAttribute('data-edit-category'));return;}
+  const btn=e.target.closest('button[data-delete-category]');if(btn)deleteCategory(btn.getAttribute('data-delete-category'));
+ });
+ $('categoryManagerList').addEventListener('keydown',e=>{
+  const input=e.target.closest('input[data-category-edit-input]');if(!input)return;
+  if(e.key==='Enter'){e.preventDefault();saveCategoryEdit(input.getAttribute('data-category-edit-input'));}
+ });
  $('newCategoryName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCategoryFromManager();}});
  $('categoryModal').addEventListener('click',e=>{if(e.target===$('categoryModal'))closeCategoryManager();});
 }
@@ -2344,10 +2404,11 @@ function openCategoryManager(){
  const modal=$('categoryModal');
  modal.classList.add('show');
  if(categoryDialogTrap)releaseDialogFocus(categoryDialogTrap);
- categoryDialogTrap=trapDialogFocus(modal,()=>modal.classList.contains('show'),()=>closeCategoryManager());
+ categoryDialogTrap=trapDialogFocus(modal,()=>modal.classList.contains('show'),()=>{if(editingCategoryName)cancelCategoryEdit();else closeCategoryManager();});
  const input=$('newCategoryName');if(input)setTimeout(()=>input.focus(),0);
 }
 function closeCategoryManager(){
+ editingCategoryName=null;
  $('categoryModal').classList.remove('show');
  if(categoryDialogTrap){releaseDialogFocus(categoryDialogTrap);categoryDialogTrap=null;}
 }
@@ -2366,17 +2427,36 @@ async function addCategoryFromManager(){
  message('Category “'+name+'” added.');
  input.focus();
 }
-async function renameCategory(name){
+function startCategoryEdit(name){
  const target=categoryList.find(c=>c.toLowerCase()===String(name).toLowerCase());
  if(!target)return;
- const answer=await askInput('Rename category','Rename “'+target+'”. Every book in it, and your filters, will use the new name.','New category name',target,'Rename');
- if(answer===null)return;
- const raw=String(answer||'').trim().replace(/\s+/g,' ');
- if(!raw){await showNotice('Name needed','Type a name for the category first.');return;}
+ // Opening this row's Edit cancels any other open edit,
+ // unsaved - only one row edits at a time.
+ editingCategoryName=target;
+ renderCategoryManager();
+ const input=$('categoryManagerList').querySelector('input[data-category-edit-input]');
+ if(input){input.focus();input.setSelectionRange(0,input.value.length);}
+}
+function cancelCategoryEdit(){
+ if(!editingCategoryName)return;
+ editingCategoryName=null;
+ renderCategoryManager();
+}
+async function saveCategoryEdit(name){
+ const target=categoryList.find(c=>c.toLowerCase()===String(name).toLowerCase());
+ if(!target){editingCategoryName=null;renderCategoryManager();return;}
+ const input=$('categoryManagerList').querySelector('input[data-category-edit-input]');
+ const raw=String(input?input.value:'').trim().replace(/\s+/g,' ');
+ if(!raw){await showNotice('Name needed','Type a name for the category first.');const again=$('categoryManagerList').querySelector('input[data-category-edit-input]');if(again)again.focus();return;}
  const newName=normalizeCategory(raw);
- // Same name (even typed in a different case): a quiet no-op.
- if(newName.toLowerCase()===target.toLowerCase())return;
- if(categoryList.some(c=>c.toLowerCase()===newName.toLowerCase())){await showNotice('Already there','“'+newName+'” is already one of your categories.');return;}
+ // Same name (even typed in a different case): a quiet
+ // no-op - the editor simply closes, nothing is written.
+ if(newName.toLowerCase()===target.toLowerCase()){editingCategoryName=null;renderCategoryManager();return;}
+ if(categoryList.some(c=>c.toLowerCase()===newName.toLowerCase())){await showNotice('Already there','“'+newName+'” is already one of your categories.');const again=$('categoryManagerList').querySelector('input[data-category-edit-input]');if(again)again.focus();return;}
+ editingCategoryName=null;
+ await applyCategoryRename(target,newName);
+}
+async function applyCategoryRename(target,newName){
  const affected=books.filter(b=>parseCategories(b.categories??b.category).some(c=>c.toLowerCase()===target.toLowerCase()));
  for(const b of affected){b.categories=parseCategories(b.categories??b.category).map(c=>c.toLowerCase()===target.toLowerCase()?newName:c);}
  categoryList=categoryList.map(c=>c.toLowerCase()===target.toLowerCase()?newName:c);
@@ -3402,7 +3482,7 @@ function kindSlotHTML(kind){
  const actions=pick.state==='reading'
   ?`<div class="quick-progress">${undoButtonHTML(b.id)}<button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','${inputId}',-1)" aria-label="Decrease page">−</button><input id="${inputId}" type="number" min="0" max="${b.totalPages||999999}" value="${b.currentPage||0}" aria-label="Current page for ${esc(b.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${b.id}','${inputId}',1)" aria-label="Increase page">+</button>${presetButtonHTML(b.id)}<button class="quick-save" onclick="quickSaveProgress('${b.id}','${inputId}')">Save</button><button type="button" onclick="editBook('${b.id}')">Edit</button></div>`
   :`<div class="book-actions" style="margin-top:10px"><span class="kind-next-tag">Up next</span><button class="mini" onclick="startBook('${b.id}')">${startActionLabel(b)}</button><button class="mini" onclick="editBook('${b.id}')">Edit</button></div>`;
- return `<div class="kind-slot-head">${head}</div><div class="kind-slot-body">${coverHTML(b)}<div class="reading-info"><h4>${esc(b.title)}</h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p><div class="progress"><div style="width:${pct(b)}%"></div></div><div class="progress-meta"><span>Page ${b.currentPage||0}${b.totalPages?' of '+b.totalPages:''}</span><span>${b.totalPages?pct(b)+'%':'Page count not set'}</span></div>${actions}</div></div>`;
+ return `${viewLibraryLinkHTML(b)}<div class="kind-slot-head">${head}</div><div class="kind-slot-body">${coverHTML(b)}<div class="reading-info"><h4>${esc(b.title)}</h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p><div class="progress"><div style="width:${pct(b)}%"></div></div><div class="progress-meta"><span>Page ${b.currentPage||0}${b.totalPages?' of '+b.totalPages:''}</span><span>${b.totalPages?pct(b)+'%':'Page count not set'}</span></div>${actions}</div></div>`;
 }
 function renderKindPanel(){
  const learning=$('kindSlotLearning'),leisure=$('kindSlotLeisure');
@@ -3413,9 +3493,17 @@ function render(){
  renderReadingHistory();
  renderInsights();
  renderGoalProgress();
- $('total').textContent=books.filter(b=>!isBorrowed(b)).length;
- $('readingCount').textContent=books.filter(b=>statusKey(b.status)==='reading').length;
- $('completed').textContent=books.filter(b=>statusKey(b.status)==='completed').length;
+ const ownedCount=books.filter(b=>!isBorrowed(b)).length,readingTotal=books.filter(b=>statusKey(b.status)==='reading').length,completedTotal=books.filter(b=>statusKey(b.status)==='completed').length;
+ $('total').textContent=ownedCount;
+ $('readingCount').textContent=readingTotal;
+ $('completed').textContent=completedTotal;
+ // Stat box "click to view" links (batch 1, item 8): each
+ // link is offered exactly when its count is above zero, and
+ // viewStatBooks selects the matching Library filter, so the
+ // arriving list is the same set these numbers counted.
+ const statLinkOwned=$('statLinkOwned');if(statLinkOwned)statLinkOwned.hidden=!ownedCount;
+ const statLinkReading=$('statLinkReading');if(statLinkReading)statLinkReading.hidden=!readingTotal;
+ const statLinkCompleted=$('statLinkCompleted');if(statLinkCompleted)statLinkCompleted.hidden=!completedTotal;
  const readingBooks=books.filter(b=>statusKey(b.status)==='reading');
  const markedFocus=focusBookId?readingBooks.find(b=>String(b.id)===String(focusBookId)):null;
  const focusBook=markedFocus||readingBooks[0]||books.filter(b=>statusKey(b.status)==='completed').slice().sort((a,b)=>String(b.completedAt||'').localeCompare(String(a.completedAt||'')))[0]||books[0]||null;
@@ -3424,7 +3512,7 @@ function render(){
  if(focusBook){
   const isReading=statusKey(focusBook.status)==='reading';
   $('focusHint').textContent=focusLabel;
-  cc.innerHTML=`${coverHTML(focusBook)}<div class="reading-info"><h4>${esc(focusBook.title)}</h4><p>${esc(focusBook.author||'Author not added')} · ${esc(categoryText(focusBook))}</p>${ratingHTML(focusBook.rating,focusBook.id)}<div class="progress"><div style="width:${pct(focusBook)}%"></div></div><div class="progress-meta"><span>Page ${focusBook.currentPage||0}${focusBook.totalPages?' of '+focusBook.totalPages:''}</span><span>${focusBook.totalPages?pct(focusBook)+'%':'Page count not set'}</span></div>${bookDatesHTML(focusBook)}${isReading?`<div class="quick-progress">${undoButtonHTML(focusBook.id)}<button type="button" class="quick-step" onclick="quickStepProgress('${focusBook.id}','quickPage-current',-1)" aria-label="Decrease page">−</button><input id="quickPage-current" type="number" min="0" max="${focusBook.totalPages||999999}" value="${focusBook.currentPage||0}" aria-label="Current page for ${esc(focusBook.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${focusBook.id}','quickPage-current',1)" aria-label="Increase page">+</button>${presetButtonHTML(focusBook.id)}<button class="quick-save" onclick="quickSaveProgress('${focusBook.id}','quickPage-current')">Save</button><button type="button" onclick="editBook('${focusBook.id}')">Edit</button></div>`:`<div class="book-actions" style="margin-top:10px"><button class="mini" onclick="startBook('${focusBook.id}')">${startActionLabel(focusBook)}</button><button class="mini" onclick="editBook('${focusBook.id}')">Edit</button></div>`}</div>`;
+  cc.innerHTML=`${viewLibraryLinkHTML(focusBook)}${coverHTML(focusBook)}<div class="reading-info"><h4>${esc(focusBook.title)}</h4><p>${esc(focusBook.author||'Author not added')} · ${esc(categoryText(focusBook))}</p>${ratingHTML(focusBook.rating,focusBook.id)}<div class="progress"><div style="width:${pct(focusBook)}%"></div></div><div class="progress-meta"><span>Page ${focusBook.currentPage||0}${focusBook.totalPages?' of '+focusBook.totalPages:''}</span><span>${focusBook.totalPages?pct(focusBook)+'%':'Page count not set'}</span></div>${bookDatesHTML(focusBook)}${isReading?`<div class="quick-progress">${undoButtonHTML(focusBook.id)}<button type="button" class="quick-step" onclick="quickStepProgress('${focusBook.id}','quickPage-current',-1)" aria-label="Decrease page">−</button><input id="quickPage-current" type="number" min="0" max="${focusBook.totalPages||999999}" value="${focusBook.currentPage||0}" aria-label="Current page for ${esc(focusBook.title)}"><button type="button" class="quick-step" onclick="quickStepProgress('${focusBook.id}','quickPage-current',1)" aria-label="Increase page">+</button>${presetButtonHTML(focusBook.id)}<button class="quick-save" onclick="quickSaveProgress('${focusBook.id}','quickPage-current')">Save</button><button type="button" onclick="editBook('${focusBook.id}')">Edit</button></div>`:`<div class="book-actions" style="margin-top:10px"><button class="mini" onclick="startBook('${focusBook.id}')">${startActionLabel(focusBook)}</button><button class="mini" onclick="editBook('${focusBook.id}')">Edit</button></div>`}</div>`;
  }else{cc.innerHTML='<div class="empty">No book selected yet. Add a book and choose “Mark as reading” to set your focus.</div>';}
  const alsoReadingSection=$('alsoReading');
  if(alsoReadingSection){
@@ -3472,6 +3560,42 @@ function selectStatusFilter(value){selectedStatusFilters=[statusKey(value)];libr
 function selectAllStatuses(){selectedStatusFilters=[];libraryBooksPage=1;render()}
 function toggleCategoryFilter(value,checked){const key=String(value).toLowerCase();selectedCategoryFilters=selectedCategoryFilters.filter(item=>item.toLowerCase()!==key);if(checked)selectedCategoryFilters.push(value);libraryBooksPage=1;render()}
 function clearCategorySelection(){selectedCategoryFilters=[];selectedStatusFilters=[];selectedSourceFilter='all';libraryBooksPage=1;render()}
+// --- Home links into My Library (batch 1, items 7 and 8,
+// Ronnie, Dec 2) ---
+// Item 7: the focus card and each Learning / Leisure slot
+// carry a small "View in My Library" text link at the card's
+// top right. It opens My Library with the book's title in
+// the search field, so the collection arrives filtered to
+// that book; the other Library filters are reset first, so
+// nothing else can hide the book on arrival.
+function viewLibraryLinkHTML(b){return `<a class="view-library-link" href="#" onclick="viewBookInLibrary('${b.id}');return false;" aria-label="View ${esc(b.title)} in My Library">View in My Library</a>`}
+function viewBookInLibrary(id){
+ const book=books.find(b=>String(b.id)===String(id));
+ if(!book)return;
+ selectedCategoryFilters=[];selectedStatusFilters=[];selectedSourceFilter='all';
+ const input=$('librarySearchInput');if(input)input.value=book.title||'';
+ setLibrarySearch(book.title||'');
+ setView('library');
+}
+// Item 8: each Home stat box carries a "click to view" link
+// under its (plain) number, opening My Library with the
+// matching filter selected: Owned (the book-status source
+// filter) for Books owned, the Reading status for Currently
+// reading, the Completed status for Books completed. The
+// counts in render() use the same tests - owned counts
+// !isBorrowed over every status, exactly what the Owned
+// source filter shows with no status selected; the reading
+// and completed counts are statusKey tests over every book,
+// exactly what a lone status filter shows with the source
+// set to all - so the arriving list matches the number.
+function viewStatBooks(which){
+ selectedCategoryFilters=[];
+ if(which==='owned'){selectedStatusFilters=[];selectedSourceFilter='owned';}
+ else{selectedSourceFilter='all';selectedStatusFilters=[which==='completed'?'completed':'reading'];}
+ const input=$('librarySearchInput');if(input)input.value='';
+ librarySearch='';libraryBooksPage=1;
+ setView('library');
+}
 function openAdd(){if(!currentUser){const warning=$('addBookLoginWarning');if(warning)warning.hidden=false;return;}const warning=$('addBookLoginWarning');if(warning)warning.hidden=true;$('bookForm').reset();$('bookKindSelect').value='';$('bookSourceSelect').value='owned';$('sourceDueDate').value='';toggleSourceDueField();$('removeBookButton').hidden=true;$('bookId').value='';$('currentPage').value=0;$('startedAt').value='';$('finishedAt').value='';$('coverUrl').value='';$('coverPreview').innerHTML='';$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';renderCategoryOptions(['Other']);$('modalTitle').textContent='Add a book';var focusRowEl=$('focusRow');if(focusRowEl)focusRowEl.hidden=true;$('modal').classList.add('show');$('addBookHeaderButton').classList.add('is-modal-open');startBookDialogTrap()}
 function closeModal(){$('modal').classList.remove('show');$('addBookHeaderButton').classList.remove('is-modal-open');if(bookDialogTrap){releaseDialogFocus(bookDialogTrap);bookDialogTrap=null;}}
 function editBook(id){let b=books.find(x=>x.id===id);if(!b)return;$('bookId').value=b.id;$('title').value=b.title;$('author').value=b.author||'';renderCategoryOptions(b.categories??b.category);$('totalPages').value=b.totalPages||'';$('status').value=b.status;$('bookKindSelect').value=bookKind(b);const existingSource=bookSource(b);$('bookSourceSelect').value=existingSource?'borrowed':'owned';$('sourceDueDate').value=existingSource&&existingSource.dueDate?existingSource.dueDate:'';toggleSourceDueField();$('rating').value=b.rating||'';$('currentPage').value=b.currentPage||0;$('startedAt').value=b.startedAt?String(b.startedAt).slice(0,10):'';$('finishedAt').value=b.completedAt?String(b.completedAt).slice(0,10):'';$('coverUrl').value=b.coverUrl||'';updateCoverPreview();$('coverResults').innerHTML='';$('coverLookupStatus').textContent='Search by title and author, then choose the matching edition.';$('modalTitle').textContent='Update book';$('removeBookButton').hidden=false;updateFocusFormRow();$('modal').classList.add('show');startBookDialogTrap()}
@@ -4280,7 +4404,7 @@ async function deleteReadingPlan(){const plan=activeReadingPlan();if(!plan)retur
 
 // --- Init: exported handlers, startup, service worker ---
 // Keep existing inline HTML button handlers working.
-Object.assign(window,{openAdd,closeModal,saveBook,openBookDetails,closeBookDetails,openBookInKnowledge,lookupBookCovers,forgotPassword,setLibrarySearch,undoRemoveBook,saveGoal,saveGoalFromSettings,setView,setInsightsYear,changeCalendarMonth,saveAnnualGoal,editBook,startBook,setFocusBook,toggleFocusFromForm,removeBook,removeBookFromForm,selectStatusFilter,selectAllStatuses,exportExcel,quickSaveProgress,quickAddProgress,quickStepProgress,undoQuickSave,logPastReadingSession,editReadingSession,renderKnowledge,selectKnowledgeBook,renderKnowledgeSearch,openKnowledgeMatch,viewSelectedBookDetails,saveBookKnowledge,addKnowledgeQuote,editKnowledgeQuote,addDetailsQuote,deleteKnowledgeQuote,createPlanFromUnread,createEmptyReadingPlan,selectReadingPlan,addBooksToPlan,renderPlanSetupPanel,setPlanSetupSelection,submitPlanSetup,planSetupContinue,planSetupBack,selectPlanFromCascade,renderPlanCascadeMenus,closeReadingPlanMenus,setDefaultReadingPlan,saveReadingPlanSettings,configurePlanBook,advancePlanChapters,movePlanBook,makePlanBookCurrent,removePlanBook,markPlanCompleted,deleteReadingPlan,renderReadingPlans,selectPlanDay,changePlanCalendarMonth,completePlanAssignment,unablePlanAssignment});
+Object.assign(window,{openAdd,closeModal,saveBook,openBookDetails,closeBookDetails,openBookInKnowledge,lookupBookCovers,forgotPassword,setLibrarySearch,viewBookInLibrary,viewStatBooks,undoRemoveBook,saveGoal,saveGoalFromSettings,setView,setInsightsYear,changeCalendarMonth,saveAnnualGoal,editBook,startBook,setFocusBook,toggleFocusFromForm,removeBook,removeBookFromForm,selectStatusFilter,selectAllStatuses,exportExcel,quickSaveProgress,quickAddProgress,quickStepProgress,undoQuickSave,logPastReadingSession,editReadingSession,renderKnowledge,selectKnowledgeBook,renderKnowledgeSearch,openKnowledgeMatch,viewSelectedBookDetails,saveBookKnowledge,addKnowledgeQuote,editKnowledgeQuote,addDetailsQuote,deleteKnowledgeQuote,createPlanFromUnread,createEmptyReadingPlan,selectReadingPlan,addBooksToPlan,renderPlanSetupPanel,setPlanSetupSelection,submitPlanSetup,planSetupContinue,planSetupBack,selectPlanFromCascade,renderPlanCascadeMenus,closeReadingPlanMenus,setDefaultReadingPlan,saveReadingPlanSettings,configurePlanBook,advancePlanChapters,movePlanBook,makePlanBookCurrent,removePlanBook,markPlanCompleted,deleteReadingPlan,renderReadingPlans,selectPlanDay,changePlanCalendarMonth,completePlanAssignment,unablePlanAssignment});
 async function init(){
  // Show the locally saved shelf immediately, before waiting on the session,
  // so the page never sits on hardcoded zeros.
