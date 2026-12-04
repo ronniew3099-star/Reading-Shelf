@@ -1730,14 +1730,19 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 /* Removing a book offers two paths: Delete (the book and
    all its reading history go, so its pages stop counting)
    and Archive (the book leaves the shelf, but its history
-   stays and keeps counting). The Archive panel sits in My
-   Library under Book status; each entry shows its kind -
-   "Returned & due" for a borrowed book that came due,
-   "Standard archive" for one archived by choice - and the
-   history it kept, with Unarchive and Delete. A borrowed
-   book past its due date archives itself as Returned & due
-   whenever the app renders, so the Overdue badge state is
-   replaced by the book leaving the shelf. */
+   stays and keeps counting). My Library keeps only the
+   Archive heading, its count line and one full-width
+   "Go to archive (N)" button under Book status; the
+   entries themselves live on their own Archive page
+   (parked item 4, Dec 3), reached by that button, each
+   showing its kind - "Returned & due" for a borrowed book
+   that came due, "Standard archive" for one archived by
+   choice - and the history it kept, with Unarchive and
+   Delete. A borrowed book past its due date archives
+   itself as Returned & due whenever the app renders, so
+   the Overdue badge state is replaced by the book leaving
+   the shelf. */
+.go-archive-button{width:100%}
 .archive-list{display:grid;gap:8px}
 .archive-entry{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .archive-entry .cover{flex:0 0 auto}
@@ -1896,7 +1901,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 </div>
 <div class="library-panel panel-archive">
 <div class="section-head"><h3>Archive</h3><span id="archiveCount">Off the shelf · history kept</span></div>
-<div class="archive-list" id="archiveList"></div>
+<button type="button" class="secondary go-archive-button" id="goArchiveButton" onclick="openArchive()">Go to archive (0)</button>
 </div>
 <div class="library-panel panel-status">
 <div class="section-head"><h3>Reading status</h3><span>Choose a status</span></div>
@@ -1916,6 +1921,11 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 <section id="bookView" class="app-view" hidden>
 <div class="back-row"><button type="button" class="secondary" onclick="closeBookDetails()">← Back to library</button></div>
 <div id="bookDetails"></div>
+</section>
+<section id="archiveView" class="app-view" hidden>
+<div class="back-row"><button type="button" class="secondary" onclick="closeArchive()">← Back to My Library</button></div>
+<div class="section-head head-bar"><h3>Archive</h3><span>Off the shelf · history kept</span></div>
+<div class="archive-list" id="archiveList"></div>
 </section>
 <section id="insightsView" class="app-view" hidden>
   <div class="joined-panel streak-module"><div class="section-head"><h3>Reading insights</h3><span>Build a steady reading rhythm</span></div>
@@ -2624,6 +2634,8 @@ function renderArchiveList(){
  const archived=books.filter(b=>isArchived(b)).slice().sort((a,b)=>String(bookArchived[String(b.id)]?.archivedAt||'').localeCompare(String(bookArchived[String(a.id)]?.archivedAt||'')));
  const countEl=$('archiveCount');
  if(countEl)countEl.textContent=archived.length?archived.length+(archived.length===1?' book':' books')+' · history kept':'Off the shelf · history kept';
+ const goBtn=$('goArchiveButton');
+ if(goBtn)goBtn.textContent='Go to archive ('+archived.length+')';
  if(!archived.length){wrap.innerHTML='<div class="empty">No archived books yet. Archiving takes a book off your shelf but keeps its reading history.</div>';return;}
  wrap.innerHTML=archived.map(b=>{
   const sessions=readingSessions.filter(s=>String(s.bookId)===String(b.id));
@@ -2632,6 +2644,15 @@ function renderArchiveList(){
   return `<article class="archive-entry">${coverHTML(b)}<div class="archive-entry-info"><h4>${esc(b.title)}</h4><p>${esc(b.author||'Author not added')} · ${esc(categoryText(b))}</p><p><span class="archive-kind">${esc(archiveKindLabel(b))}</span></p><p class="archive-history">${esc(historyLine)}</p></div><div class="archive-entry-actions"><button class="mini" type="button" onclick="unarchiveBook('${b.id}')">Unarchive</button><button class="mini" type="button" onclick="deleteBook('${b.id}')">Delete</button></div></article>`;
  }).join('');
 }
+// --- Archive page (parked item 4, Ronnie, Dec 3) ---
+// The archive lives on its own page, reached only by the
+// "Go to archive (N)" button in My Library - it is not a
+// top-nav item. Opening it goes through setView like the
+// book details page, and Back returns to My Library and
+// refocuses the button, the same way closeBookDetails
+// refocuses the book it came from.
+function openArchive(){setView('archive');}
+function closeArchive(){setView('library');const btn=$('goArchiveButton');if(btn)btn.focus({preventScroll:true});}
 function normalizeCategory(value){
  const raw=String(value??'').trim().replace(/\s+/g,' ');
  if(!raw)return 'Other';
@@ -3392,7 +3413,7 @@ async function saveGoal(){
 }
 async function saveGoalFromSettings(){ $('goalInput').value=$('settingsGoalInput').value; await saveGoal(); }
 // --- Views and Insights: view switching, calendar, streaks, analytics ---
-function setView(view,button){activeView=view;document.querySelectorAll('.app-view').forEach(el=>el.hidden=true);const target=$(view+'View');if(target)target.hidden=false;document.querySelectorAll('.nav-item').forEach(el=>{const isActive=el.dataset.view===view;el.classList.toggle('active',isActive);if(isActive)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});syncNavMore(view);if(view==='home'){render();renderReadingPlans()}else if(view==='library')render();else if(view==='insights')renderInsights();else if(view==='knowledge'){renderKnowledge();renderKnowledgeSearch()}else if(view==='plans')renderReadingPlans();else if(view==='settings')syncPrefsUI();window.scrollTo({top:0,behavior:scrollBehavior()});const heading=target?target.querySelector('h2,h3'):null;if(heading){if(!heading.hasAttribute('tabindex'))heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}}
+function setView(view,button){activeView=view;document.querySelectorAll('.app-view').forEach(el=>el.hidden=true);const target=$(view+'View');if(target)target.hidden=false;document.querySelectorAll('.nav-item').forEach(el=>{const isActive=el.dataset.view===view;el.classList.toggle('active',isActive);if(isActive)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});syncNavMore(view);if(view==='home'){render();renderReadingPlans()}else if(view==='library')render();else if(view==='archive')renderArchiveList();else if(view==='insights')renderInsights();else if(view==='knowledge'){renderKnowledge();renderKnowledgeSearch()}else if(view==='plans')renderReadingPlans();else if(view==='settings')syncPrefsUI();window.scrollTo({top:0,behavior:scrollBehavior()});const heading=target?target.querySelector('h2,h3'):null;if(heading){if(!heading.hasAttribute('tabindex'))heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}}
 function setNavMoreOpen(open,returnFocus){const panel=$('navMorePanel'),btn=$('navMoreButton');if(!panel||!btn)return;panel.classList.toggle('open',open);panel.hidden=!open;btn.setAttribute('aria-expanded',open?'true':'false');if(!open&&returnFocus)btn.focus();}
 function toggleNavMore(){const panel=$('navMorePanel');setNavMoreOpen(!(panel&&panel.classList.contains('open')),false);}
 function syncNavMore(view){const btn=$('navMoreButton');if(btn)btn.classList.toggle('active',view==='insights'||view==='knowledge'||view==='settings');setNavMoreOpen(false,false);}
@@ -4400,7 +4421,7 @@ async function removeBook(id){
  const book=books.find(b=>String(b.id)===String(id));
  if(!book)return;
  // An archived book is not offered Archive again: its
- // Delete (in the Archive panel) goes straight to
+ // Delete (on the Archive page) goes straight to
  // deleteBook, and anything else landing here does too.
  if(isArchived(book)){await deleteBook(id);return;}
  const choice=await showConfirmDialog({
