@@ -1646,17 +1646,22 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
    page change saved through that row (see undoQuickSave in
    the script). Approved through six mockups: the button is
    the preset button's sibling - the same recipe (column
-   flex, 3px padding, 1px gap, min-height 26px) with an 11px
-   undo glyph stacked over the word "Undo" at 6.5px, so it
-   sits exactly level with the row's other 26px buttons and
-   never sticks out. The row itself is top-aligned, so every
-   control hangs from the same top line. The button keeps
-   the row's standard button colours (light green fill, deep
-   green content) from the .quick-progress button rule. */
+   flex, 1px gap, min-height 26px) with an undo glyph
+   stacked over the word "Undo", so it sits exactly level
+   with the row's other 26px buttons and never sticks out.
+   Dec 3 (parked item 5): the glyph grows to 14px and the
+   word to 10px, the largest size that stays readable; the
+   vertical padding comes off so the 25px stack (14 + 1px
+   gap + 10) still fits the same 26px height and the
+   button's footprint is unchanged. The row itself is
+   top-aligned, so every control hangs from the same top
+   line. The button keeps the row's standard button
+   colours (light green fill, deep green content) from the
+   .quick-progress button rule. */
 .quick-progress{align-items:flex-start}
-.quick-progress button.quick-undo{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px;line-height:1;min-height:26px}
+.quick-progress button.quick-undo{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 3px;line-height:1;min-height:26px}
 .quick-progress button.quick-undo svg{display:block;flex:0 0 auto}
-.quick-progress button.quick-undo .undo-word{font:600 6.5px Arial;letter-spacing:.02em}
+.quick-progress button.quick-undo .undo-word{font:600 10px Arial;letter-spacing:.02em}
 /* ===== 24. Batch 1: inline category rename, "View in My
    Library" links, stat box links (Ronnie, Dec 2) ===== */
 /* Three parked suggestions land together. (1) Renaming a
@@ -2415,13 +2420,14 @@ const JUMP_LONG_PRESS_MS=500;
 function jumpPreset(){try{const v=Number(localStorage.getItem(JUMP_PRESET_KEY));return JUMP_PRESET_AMOUNTS.includes(v)?v:5;}catch(e){return 5;}}
 function presetButtonHTML(id){const p=jumpPreset();return `<button type="button" class="quick-preset" data-book-id="${id}" aria-haspopup="menu" aria-label="Add ${p} pages. Hold to choose a different amount."><span class="qp-num">+${p}</span><span class="qp-hold">hold</span></button>`}
 // --- Quick undo button (Ronnie, Dec 2): the far-left button
-// in every quick-progress row. An 11px undo glyph stacked
-// over the word "Undo" at 6.5px, built with the preset
-// button's recipe so it sits level with the row (CSS section
-// 23). It reverses the last page change saved for that book
-// through the quick controls; see the undo block beside
+// in every quick-progress row. A 14px undo glyph stacked
+// over the word "Undo" at 10px (enlarged Dec 3, parked
+// item 5), built with the preset button's recipe so it
+// sits level with the row (CSS section 23). It reverses
+// the last page change saved for that book through the
+// quick controls; see the undo block beside
 // quickSaveProgress.
-function undoButtonHTML(id){return `<button type="button" class="quick-undo" onclick="undoQuickSave('${id}')" aria-label="Undo last page change" title="Undo last page change"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg><span class="undo-word">Undo</span></button>`}
+function undoButtonHTML(id){return `<button type="button" class="quick-undo" onclick="undoQuickSave('${id}')" aria-label="Undo last page change" title="Undo last page change"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg><span class="undo-word">Undo</span></button>`}
 function refreshPresetButtons(){const p=jumpPreset();document.querySelectorAll('.quick-preset').forEach(btn=>{const num=btn.querySelector('.qp-num');if(num)num.textContent='+'+p;btn.setAttribute('aria-label','Add '+p+' pages. Hold to choose a different amount.');});}
 function setJumpPreset(v){if(!JUMP_PRESET_AMOUNTS.includes(v))return;try{localStorage.setItem(JUMP_PRESET_KEY,String(v));}catch(e){}refreshPresetButtons();}
 let presetMenuAnchor=null;
