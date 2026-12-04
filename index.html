@@ -1808,6 +1808,25 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 .session-edit-line .se-save{background:var(--green);color:#fff;min-width:42px}
 .session-edit-line .se-save:hover{background:#1E3629}
 .session-edit-line .se-cancel{background:var(--green2);color:var(--green);width:32px;padding:7px 0;font-size:13px}
+/* ===== 29. Parked item 3 (Ronnie, Dec 3): a clear
+   button inside the Library search field ===== */
+/* A 28px round x sits inside the field's right end,
+   on the light green surface, and shows only while
+   the field holds text; tapping it empties the field
+   and clears the search filter with it (the other
+   Library filters are untouched). The input's native
+   type="search" clear control is suppressed, so there
+   is never a second x. syncSearchClear() in the script
+   keeps the button's visibility matched to the field's
+   content, however the text got there - typing, or a
+   Home link landing with a title already in the field. */
+.search-field-wrap{position:relative}
+.search-field-wrap .library-search{padding-right:44px}
+.library-search::-webkit-search-cancel-button,.library-search::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
+.search-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:50%;background:var(--green2);color:var(--green);font-size:17px;line-height:1;display:grid;place-items:center;padding:0}
+.search-clear[hidden]{display:none}
+.search-clear:hover{background:#d5dfd3}
+.search-clear:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -1889,7 +1908,7 @@ body::before{content:"";position:fixed;inset:-14px;z-index:-1;pointer-events:non
 <div class="category-scroll-wrap"><div class="category-overview" id="categoryOverview" aria-label="Select one or more book categories"></div><button type="button" class="category-scroll-hint" id="categoryScrollHint" aria-label="Scroll down list"><span class="category-scroll-hint-text">Scroll down list</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button></div>
 <div class="category-filter"><span id="categoryResultCount" aria-live="polite">Showing all books</span><button type="button" id="clearCategorySelection" onclick="clearCategorySelection()" disabled>Clear selection</button></div>
 </div>
-<div class="library-panel panel-search"><input id="librarySearchInput" class="library-search" type="search" placeholder="Search your books by title or author" aria-label="Search your books by title or author" oninput="setLibrarySearch(this.value)"></div>
+<div class="library-panel panel-search"><div class="search-field-wrap"><input id="librarySearchInput" class="library-search" type="search" placeholder="Search your books by title or author" aria-label="Search your books by title or author" oninput="setLibrarySearch(this.value)"><button type="button" class="search-clear" id="librarySearchClear" aria-label="Clear search" title="Clear search" onclick="clearLibrarySearch()" hidden>×</button></div></div>
 <div class="library-panel library-cluster">
 <div class="library-books-heading"><h3>My collection</h3><div class="library-pagination" id="libraryPagination" aria-label="Book pages"></div><span class="library-range" id="libraryRange">Showing 0–0 of 0</span></div>
 </div><div class="books" id="books"></div>
@@ -3945,7 +3964,28 @@ function renderGoalProgress(){
  el.textContent=today>=goal?`Goal met — ${today} pages today`:`${today} / ${goal} pages today`;
  el.classList.toggle('goal-met',today>=goal);
 }
-function setLibrarySearch(value){librarySearch=String(value||'').trim().toLowerCase();libraryBooksPage=1;render();}
+function setLibrarySearch(value){librarySearch=String(value||'').trim().toLowerCase();libraryBooksPage=1;render();syncSearchClear();}
+// --- The search field's clear button (parked item 3,
+// Ronnie, Dec 3): visible exactly while the field holds
+// text. Tapping it empties the field, which clears the
+// search filter through setLibrarySearch (the status,
+// category and source filters are not touched), and the
+// button hides again. syncSearchClear runs at the end
+// of setLibrarySearch, so every path that changes the
+// search text - typing, clearing, a Home "View in My
+// Library" landing - keeps the button in step.
+function syncSearchClear(){
+ const input=$('librarySearchInput'),btn=$('librarySearchClear');
+ if(!input||!btn)return;
+ btn.hidden=!input.value;
+}
+function clearLibrarySearch(){
+ const input=$('librarySearchInput');
+ if(input)input.value='';
+ setLibrarySearch('');
+ syncSearchClear();
+ if(input)input.focus();
+}
 
 let libraryBooksPage=1;
 const MOBILE_LIBRARY_BOOKS_PER_PAGE=5;
